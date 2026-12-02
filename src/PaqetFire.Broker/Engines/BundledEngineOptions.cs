@@ -6,7 +6,7 @@ namespace PaqetFire.Broker.Engines;
 
 internal static class BundledEngineOptions
 {
-    public const string XrayVersion = "26.10.31";
+    public const string XrayVersion = "26.11.9";
 
     public static PaqetProcessOptions CreatePaqet(RuntimePaths paths) => new()
     {
@@ -27,7 +27,7 @@ internal static class BundledEngineOptions
         GeoIpPath = paths.XrayGeoIpPath,
         GeoSitePath = paths.XrayGeoSitePath,
         Version = XrayVersion,
-        ExpectedExecutableSha256 = "d5b558191cccb1e92a5772b68b8cab67717b26f634b0f15153215f65ae982a7e",
+        ExpectedExecutableSha256 = "1ca7a2cf61ba2c5d20b21a80d405b57933939751081cb289f07bd8ddf7cc3185",
         InboundEndpoint = new IPEndPoint(IPAddress.Loopback, XrayJsonConfigurationWriter.InboundPort),
         ReadinessTimeout = TimeSpan.FromSeconds(15),
     };
@@ -36,8 +36,8 @@ internal static class BundledEngineOptions
     {
         ExecutablePath = paths.ProxiFyreExecutablePath,
         ConfigurationPath = paths.ProxiFyreConfigurationPath,
-        Version = "2.6.4",
-        ExpectedExecutableSha256 = "beb7ff5b5283f872c610a6c70abfa9a5949f09c50fc766298776e5798a48ccfc",
+        Version = "2.8.0",
+        ExpectedExecutableSha256 = "1cbb4fbc8f170c32cd7b9e1435150f1bea6eca89941c262852daf1819d7572fb",
         ReadinessTimeout = TimeSpan.FromSeconds(8),
     };
 }

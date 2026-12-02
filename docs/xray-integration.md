@@ -1,6 +1,6 @@
 # Xray regional policy routing
 
-PaqetFire bundles Xray-core 26.10.31 as a local destination-policy engine.
+PaqetFire bundles Xray-core 26.11.9 as a local destination-policy engine.
 Xray is not a second VPN and does not replace Paqet.
 
 ## Data path
@@ -130,7 +130,7 @@ and "GeoSite Standard" builds of
 `geoip:ir` is an alias for `in-ir`, the addresses suited to direct connections
 from Iran, rather than strict geolocation, and the file has no other countries. The broker can replace them with
 the daily releases of the
-[Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules) project, a
+[FDeghy's Iran-v2ray-rules](https://github.com/FDeghy/Iran-v2ray-rules) project, a
 superset of v2fly's domain list with a larger `category-ir` (Iranian sites on any
 top-level domain), Persian advertising and tracking domains in
 `category-ads-all`, and `malware`, `phishing`, and `cryptominers` categories.
@@ -163,6 +163,9 @@ top-level domain), Persian advertising and tracking domains in
   bundled files for that launch only.
 - New data takes effect at the next Xray start. A running Xray is never
   restarted for it.
+- Upgrading from the previous rules source falls back to bundled data until a
+  release from FDeghy is verified. The automatic-update preference is preserved,
+  and matching release tags across repositories do not reuse the previous files.
 - The files are downloaded on the user's machine and are not redistributed in
   the installer; see the project for its sources and licenses.
 

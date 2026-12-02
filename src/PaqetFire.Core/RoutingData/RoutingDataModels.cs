@@ -35,7 +35,7 @@ public sealed record RoutingDataStatus(
 /// <summary>The upstream release contract for downloaded routing data.</summary>
 public static partial class RoutingDataRelease
 {
-    public const string Repository = "Chocolate4U/Iran-v2ray-rules";
+    public const string Repository = "FDeghy/Iran-v2ray-rules";
 
     public const string GeoIpFileName = "geoip.dat";
 

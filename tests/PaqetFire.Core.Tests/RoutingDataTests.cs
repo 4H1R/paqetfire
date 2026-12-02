@@ -49,10 +49,13 @@ public sealed class RoutingDataTests
     public void AssetUrisArePinnedToTheReleaseAndKnownFiles()
     {
         Assert.Equal(
-            "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202610220935/geoip.dat",
+            "https://api.github.com/repos/FDeghy/Iran-v2ray-rules/releases/latest",
+            RoutingDataRelease.LatestReleaseApiUri.AbsoluteUri);
+        Assert.Equal(
+            "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202610220935/geoip.dat",
             RoutingDataRelease.AssetUri("202610220935", "geoip.dat").AbsoluteUri);
         Assert.Equal(
-            "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202610220935/geosite.dat.sha256sum",
+            "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202610220935/geosite.dat.sha256sum",
             RoutingDataRelease.ChecksumUri("202610220935", "geosite.dat").AbsoluteUri);
         Assert.Throws<ArgumentException>(() => RoutingDataRelease.AssetUri("202610220935", "xray.exe"));
         Assert.Throws<ArgumentException>(() => RoutingDataRelease.AssetUri("../evil", "geoip.dat"));

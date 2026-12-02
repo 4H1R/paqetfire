@@ -9,20 +9,20 @@ an aggregate. Each engine remains under its upstream license.
 - Exact source: https://github.com/4H1R/paqet/tree/v1.0.0-alpha.21-a2
 - License: MIT
 
-## ProxiFyre 2.6.4
+## ProxiFyre 2.8.0
 
 - Project: https://github.com/wiresock/proxifyre
-- Exact source: https://github.com/wiresock/proxifyre/tree/v2.6.4
+- Exact source: https://github.com/wiresock/proxifyre/tree/v2.8.0
 - License: GNU Affero General Public License v3.0
 
 The corresponding source for the bundled ProxiFyre release is available at the
 exact-source link above at no charge. PaqetFire does not remove or restrict any
 rights granted by the AGPL-3.0 license.
 
-## Xray-core 26.10.31
+## Xray-core 26.11.9
 
 - Project: https://github.com/XTLS/Xray-core
-- Exact source: https://github.com/XTLS/Xray-core/tree/v26.10.31
+- Exact source: https://github.com/XTLS/Xray-core/tree/v26.11.9
 - License: Mozilla Public License 2.0
 
 PaqetFire uses Xray only as a local routing-policy engine. The bundled
@@ -34,7 +34,7 @@ sources and licenses.
 ## Downloaded routing data
 
 When updated routing data is enabled, the broker downloads `geoip.dat` and
-`geosite.dat` from https://github.com/Chocolate4U/Iran-v2ray-rules on the
+`geosite.dat` from https://github.com/FDeghy/Iran-v2ray-rules on the
 user's machine. Those files are not part of the PaqetFire installer. The
 project is licensed under GPL-3.0, and its upstream sources keep their own
 licenses; see the project page.
@@ -43,11 +43,11 @@ licenses; see the project page.
 
 Neither exit engine is part of the PaqetFire installer.
 
-- **Psiphon tunnel core** (console client, binaries commit b710e31) is downloaded
+- **Psiphon tunnel core** (console client, binaries commit ef9ab04) is downloaded
   on the user's machine, when they ask for it, from
-  https://github.com/Psiphon-Labs/psiphon-tunnel-core-binaries/blob/b710e31e2f3a69ff5fdecfa44f0b3be146b2d0c9/windows/psiphon-tunnel-core-i686.exe
+  https://github.com/Psiphon-Labs/psiphon-tunnel-core-binaries/blob/ef9ab04f41a2a127976e02ea5f70a813b9ae1446/windows/psiphon-tunnel-core-i686.exe
   and accepted only with its pinned SHA-256. It is licensed under GPL-3.0; its
-  source is at https://github.com/Psiphon-Labs/psiphon-tunnel-core/tree/4e4b4725e25ac6879a42b1d715fd34a0fb32a7e9.
+  source is at https://github.com/Psiphon-Labs/psiphon-tunnel-core/tree/97c7eb11de4e7f5ebb3cfe7ee4c823764ca6aa21.
   The client connects to the Psiphon network operated by Psiphon Inc., whose
   terms apply to that service.
 - **OpenVPN** is the user's own OpenVPN Community installation from

@@ -16,36 +16,36 @@
     },
     {
       "engine": "Xray",
-      "version": "26.10.31",
+      "version": "26.11.9",
       "entryPoint": "engines/xray/x64/xray.exe",
       "files": [
         {
           "path": "engines/xray/x64/xray.exe",
-          "size": 34555392,
-          "sha256": "d5b558191cccb1e92a5772b68b8cab67717b26f634b0f15153215f65ae982a7e"
+          "size": 34864640,
+          "sha256": "1ca7a2cf61ba2c5d20b21a80d405b57933939751081cb289f07bd8ddf7cc3185"
         },
         {
           "path": "engines/xray/x64/geoip.dat",
-          "size": 3312784,
-          "sha256": "ce90dc02a81528109c99d769e1f8fe3071ded6b02a574f31e62d8f4eee312563"
+          "size": 2950563,
+          "sha256": "283119b5c7679d3cc9a750e1b6da693ecfd42e5d5036b57f0c2d0505f76e36f4"
         },
         {
           "path": "engines/xray/x64/geosite.dat",
-          "size": 7554929,
-          "sha256": "9ee94acb06e2f795831fb1589c0dc7af9242b0fb8d9196afd981b915b1097ed3"
+          "size": 7760982,
+          "sha256": "daaae9760ab5e687845817967257a6e9883d42ac9c09f4b774a32bd5cb39b4d7"
         }
       ]
     },
     {
       "engine": "ProxiFyre",
-      "version": "2.6.4",
+      "version": "2.8.0",
       "entryPoint": "engines/proxifyre/x64/ProxiFyre.exe",
       "serviceName": "ProxiFyreService",
       "files": [
         {
           "path": "engines/proxifyre/x64/app-config.sample.json",
-          "size": 633,
-          "sha256": "276d7fc27e90d1452e290e0c9945ffd8fd1817af642170073d39f24b69a89e15"
+          "size": 775,
+          "sha256": "2374fce043dab17e6cd813f83653c4363f22c50e2b6054893361af59953b8ad8"
         },
         {
           "path": "engines/proxifyre/x64/Newtonsoft.Json.dll",
@@ -64,13 +64,13 @@
         },
         {
           "path": "engines/proxifyre/x64/ProxiFyre.Configuration.dll",
-          "size": 58368,
-          "sha256": "ba9979f02fe6f87d062f149b1a5d6a30ac43830ac7f823e0ce46b22be0145696"
+          "size": 76288,
+          "sha256": "ebdd6c920c449351977af572dcb49042cea6e0b4622447c465d4ed1aebfe5f45"
         },
         {
           "path": "engines/proxifyre/x64/ProxiFyre.exe",
-          "size": 109568,
-          "sha256": "beb7ff5b5283f872c610a6c70abfa9a5949f09c50fc766298776e5798a48ccfc"
+          "size": 113664,
+          "sha256": "1cbb4fbc8f170c32cd7b9e1435150f1bea6eca89941c262852daf1819d7572fb"
         },
         {
           "path": "engines/proxifyre/x64/ProxiFyre.exe.config",
@@ -79,8 +79,8 @@
         },
         {
           "path": "engines/proxifyre/x64/socksify.dll",
-          "size": 1851392,
-          "sha256": "71478688111d0d976697db65bd37ed3c17504310562abefc4a1158a871bf4b8e"
+          "size": 2098688,
+          "sha256": "936873bdd965ab9b14e4dab9e30b1d168e9176e2b33568eed19bf737132eea10"
         },
         {
           "path": "engines/proxifyre/x64/Topshelf.dll",
@@ -108,11 +108,11 @@
     },
     {
       "id": "vcredist-x64",
-      "version": "14.51.36247.0",
+      "version": "14.52.37029.0",
       "acquisition": "officialDownload",
       "licenseNotice": "The Microsoft Visual C++ v14 x64 runtime is downloaded from Microsoft only when requested by the user.",
       "officialUri": "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist",
-      "sha256": "843068991daaa1f73ad9f6239bce4d0f6a07a51f18c37ea2a867e9beca71295c"
+      "sha256": "9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9"
     },
     {
       "id": "dotnet-framework",

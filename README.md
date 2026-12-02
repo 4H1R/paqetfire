@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2B-0078D4">
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.7.4-FF6B42">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.7.5-FF6B42">
   <img alt="Status" src="https://img.shields.io/badge/status-alpha-F59E0B">
   <a href="https://github.com/4H1R/paqetfire/actions/workflows/windows-build.yml"><img alt="Windows build" src="https://github.com/4H1R/paqetfire/actions/workflows/windows-build.yml/badge.svg?branch=main"></a>
 </p>
@@ -69,7 +69,8 @@ chain in a safe order.
   data), block malware and phishing domains, block QUIC, or send BitTorrent
   directly.
 - Keep GeoIP/GeoSite routing data current with verified daily updates from
-  Iran-v2ray-rules, falling back to the files bundled with Xray.
+  [FDeghy's Iran-v2ray-rules](https://github.com/FDeghy/Iran-v2ray-rules), falling
+  back to the files bundled with Xray.
 - Keep local routers, printers, and NAS devices reachable with LAN bypass.
 - Optionally fail closed for ProxiFyre-covered applications with the routing
   kill switch.
@@ -277,7 +278,7 @@ packages are intentionally excluded from Git.
 
 ## Project status
 
-Version 0.7.4 is a usable development preview. The current source includes the
+Version 0.7.5 is a usable development preview. The current source includes the
 native desktop UI, broker service, engine adapters, regional routing, protocol
 selection, kill switch, LAN SOCKS5 sharing, tray behavior, diagnostics, verified
 GitHub release updates, and the WiX installer.
@@ -298,8 +299,8 @@ PaqetFire distributes independently maintained components as an aggregate:
 | Component | Pinned version | License |
 | --- | ---: | --- |
 | [Paqet](https://github.com/4H1R/paqet) (fork of [hanselime/paqet](https://github.com/hanselime/paqet)) | `v1.0.0-alpha.21-a2` | MIT |
-| [Xray-core](https://github.com/XTLS/Xray-core) | `26.10.31` | MPL-2.0 |
-| [ProxiFyre](https://github.com/wiresock/proxifyre) | `2.6.4` | AGPL-3.0 |
+| [Xray-core](https://github.com/XTLS/Xray-core) | `26.11.9` | MPL-2.0 |
+| [ProxiFyre](https://github.com/wiresock/proxifyre) | `2.8.0` | AGPL-3.0 |
 
 The repository contains the corresponding notices and upstream license texts.
 See [THIRD_PARTY_NOTICES.md](payload/THIRD_PARTY_NOTICES.md) for exact-source

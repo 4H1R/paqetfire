@@ -20,10 +20,10 @@ public sealed class PrerequisiteInstallerService : IDisposable
                 path => $"/i \"{path}\" /passive /norestart"),
             ["vcredist-x64"] = new(
                 "Microsoft Visual C++ runtime",
-                new Uri("https://download.visualstudio.microsoft.com/download/pr/ebdab8e5-1d7b-4d9f-a11b-cbb1720c3b12/843068991DAAA1F73AD9F6239BCE4D0F6A07A51F18C37EA2A867E9BECA71295C/VC_redist.x64.exe"),
+                new Uri("https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9/VC_redist.x64.exe"),
                 "VC_redist.x64.exe",
-                18_731_856,
-                "843068991DAAA1F73AD9F6239BCE4D0F6A07A51F18C37EA2A867E9BECA71295C",
+                18_863_624,
+                "9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9",
                 null,
                 path => $"/install /passive /norestart"),
         };

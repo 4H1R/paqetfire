@@ -408,6 +408,7 @@ public sealed class RoutingDataService : IDisposable
             var now = clock.GetUtcNow();
             await MutateAsync(stored => stored with
                 {
+                    InstalledRepository = RoutingDataRelease.Repository,
                     InstalledTag = tag,
                     InstalledDirectory = directory,
                     InstalledAt = now,

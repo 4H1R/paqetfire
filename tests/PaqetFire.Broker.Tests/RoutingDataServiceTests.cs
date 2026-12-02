@@ -57,6 +57,35 @@ public sealed class RoutingDataServiceTests : IDisposable
         Assert.Equal(set.Fingerprint, (await restarted.ResolveForLaunchAsync(CancellationToken.None)).Fingerprint);
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("Chocolate4U/Iran-v2ray-rules", true)]
+    [InlineData("Chocolate4U/Iran-v2ray-rules", false)]
+    public async Task ChangingRepositoryReplacesCachedDataEvenWhenTheTagMatches(string? repository, bool automaticUpdates)
+    {
+        using var service = CreateService();
+        await service.StartUpdate();
+        var store = new RoutingDataStore(root, ProtectedDirectoryPolicy.CurrentUser());
+        await store.SaveAsync(service.State with
+        {
+            InstalledRepository = repository,
+            AutomaticUpdates = automaticUpdates,
+        }, CancellationToken.None);
+        source.Calls.Clear();
+
+        using var restarted = CreateService();
+        Assert.Equal(RoutingDataOrigin.Bundled, restarted.Status.Origin);
+        Assert.Equal(automaticUpdates, restarted.Status.AutomaticUpdates);
+        Assert.Null(restarted.Status.LastCheckedAt);
+        Assert.Same(RoutingDataSet.Bundled, await restarted.ResolveForLaunchAsync(CancellationToken.None));
+
+        Assert.Equal(RoutingDataUpdateOutcome.Updated, await restarted.StartUpdate());
+        Assert.Contains("geoip.dat:Direct", source.Calls);
+        Assert.Equal(Tag, restarted.Status.Version);
+        Assert.Equal(RoutingDataRelease.Repository, store.Load().InstalledRepository);
+        Assert.NotEqual(service.State.InstalledDirectory, restarted.State.InstalledDirectory);
+    }
+
     [Fact]
     public async Task AChecksumMismatchKeepsTheCurrentData()
     {

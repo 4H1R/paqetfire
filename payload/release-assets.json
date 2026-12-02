@@ -9,15 +9,15 @@
     },
     {
       "engine": "Xray",
-      "version": "26.10.31",
-      "url": "https://github.com/XTLS/Xray-core/releases/download/v26.10.31/Xray-windows-64.zip",
-      "sha256": "2e04a9995a6f2ad1b28c0bb25c708ecb2695e43a1c9c7889c4b6ac2b48cf7a6a"
+      "version": "26.11.9",
+      "url": "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-windows-64.zip",
+      "sha256": "1262522266337b824f07beb8e1375786b437683b3890105469088f8e17e0a69d"
     },
     {
       "engine": "ProxiFyre",
-      "version": "2.6.4",
-      "url": "https://github.com/wiresock/proxifyre/releases/download/v2.6.4/ProxiFyre-v2.6.4-x64.zip",
-      "sha256": "c7da1dc5fdf9aaa7828fbf5c2076c4f612cba7889dcac2e3d06dc2e1dee4c3df"
+      "version": "2.8.0",
+      "url": "https://github.com/wiresock/proxifyre/releases/download/v2.8.0/ProxiFyre-v2.8.0-x64.zip",
+      "sha256": "f4d727756cc05b9b2a46f4351db1dc14a3d93131bd4a2e493273e155033eaca0"
     }
   ]
 }

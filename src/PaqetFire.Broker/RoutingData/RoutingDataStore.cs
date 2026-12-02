@@ -9,6 +9,9 @@ namespace PaqetFire.Broker.RoutingData;
 /// <summary>What the broker remembers about downloaded routing data.</summary>
 public sealed record RoutingDataState
 {
+    /// <summary>The repository that published the installed files; absent in legacy state.</summary>
+    public string? InstalledRepository { get; init; }
+
     public string? InstalledTag { get; init; }
 
     /// <summary>The release directory's name under the routing data root.</summary>
@@ -39,7 +42,7 @@ public sealed record RoutingDataState
     public bool IsInstalled => InstalledTag is not null && InstalledDirectory is not null;
 
     public RoutingDataState WithoutInstallation() =>
-        this with { InstalledTag = null, InstalledDirectory = null, InstalledAt = null, Files = [], LaunchTimedOutTag = null };
+        this with { InstalledRepository = null, InstalledTag = null, InstalledDirectory = null, InstalledAt = null, Files = [], LaunchTimedOutTag = null };
 }
 
 /// <summary>
@@ -108,6 +111,13 @@ public sealed partial class RoutingDataStore
             }
 
             var stored = JsonSerializer.Deserialize<RoutingDataState>(stream, JsonOptions) ?? new RoutingDataState();
+            // Tags can coincide across forks. Never reuse another source's files as current,
+            // and let the next automatic check fetch from the configured repository promptly.
+            if (stored.IsInstalled && !string.Equals(stored.InstalledRepository, RoutingDataRelease.Repository, StringComparison.Ordinal))
+            {
+                return stored.WithoutInstallation() with { LastCheckedAt = null, LastError = null };
+            }
+
             return IsConsistent(stored) ? stored : stored.WithoutInstallation();
         }
         catch (Exception exception) when (
