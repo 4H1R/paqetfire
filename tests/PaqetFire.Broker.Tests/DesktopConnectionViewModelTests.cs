@@ -423,7 +423,13 @@ public sealed class DesktopConnectionViewModelTests
         var client = new FakeBrokerClient { Snapshot = Connected() };
         await using var model = new ConnectionViewModel(client, new ImmediateDispatcher(), FastOptions());
         await model.RefreshAsync();
-        client.OnSave = () => Task.FromResult(Disconnected() with { OperationWarning = failed });
+        client.OnSave = () =>
+        {
+            // Like the real broker, later heartbeats report the stopped route too; a stale
+            // routed snapshot would rightly clear the error.
+            client.Snapshot = Disconnected() with { OperationWarning = failed };
+            return Task.FromResult(client.Snapshot);
+        };
 
         Assert.True(await model.SaveSettingsAsync(new PaqetFireSettings()));
 
