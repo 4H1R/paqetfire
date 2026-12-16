@@ -15,9 +15,9 @@
     },
     {
       "engine": "ProxiFyre",
-      "version": "2.8.0",
-      "url": "https://github.com/wiresock/proxifyre/releases/download/v2.8.0/ProxiFyre-v2.8.0-x64.zip",
-      "sha256": "f4d727756cc05b9b2a46f4351db1dc14a3d93131bd4a2e493273e155033eaca0"
+      "version": "2.10.1",
+      "url": "https://github.com/wiresock/proxifyre/releases/download/v2.10.1/ProxiFyre-v2.10.1-x64.zip",
+      "sha256": "ef05a840c66b696d32ea43d225f094e99285ccf92201bd3819dc6f70e3db77b0"
     }
   ]
 }

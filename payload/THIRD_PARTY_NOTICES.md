@@ -9,10 +9,10 @@ an aggregate. Each engine remains under its upstream license.
 - Exact source: https://github.com/4H1R/paqet/tree/v1.0.0-alpha.21-a2
 - License: MIT
 
-## ProxiFyre 2.8.0
+## ProxiFyre 2.10.1
 
 - Project: https://github.com/wiresock/proxifyre
-- Exact source: https://github.com/wiresock/proxifyre/tree/v2.8.0
+- Exact source: https://github.com/wiresock/proxifyre/tree/v2.10.1
 - License: GNU Affero General Public License v3.0
 
 The corresponding source for the bundled ProxiFyre release is available at the
@@ -43,11 +43,11 @@ licenses; see the project page.
 
 Neither exit engine is part of the PaqetFire installer.
 
-- **Psiphon tunnel core** (console client, binaries commit ef9ab04) is downloaded
+- **Psiphon tunnel core** (console client, binaries commit 5a650eb) is downloaded
   on the user's machine, when they ask for it, from
-  https://github.com/Psiphon-Labs/psiphon-tunnel-core-binaries/blob/ef9ab04f41a2a127976e02ea5f70a813b9ae1446/windows/psiphon-tunnel-core-i686.exe
+  https://github.com/Psiphon-Labs/psiphon-tunnel-core-binaries/blob/5a650eb27b17e444ce04be2ad41a1ea2bdad576b/windows/psiphon-tunnel-core-i686.exe
   and accepted only with its pinned SHA-256. It is licensed under GPL-3.0; its
-  source is at https://github.com/Psiphon-Labs/psiphon-tunnel-core/tree/97c7eb11de4e7f5ebb3cfe7ee4c823764ca6aa21.
+  source is at https://github.com/Psiphon-Labs/psiphon-tunnel-core/tree/f58f61c2c117bb1ae93b23c4330d6a9cb1c2b109.
   The client connects to the Psiphon network operated by Psiphon Inc., whose
   terms apply to that service.
 - **OpenVPN** is the user's own OpenVPN Community installation from

@@ -21,14 +21,14 @@ public sealed record DownloadableEngine(
 internal static class ExitEngineOptions
 {
     // The console client published in Psiphon-Labs/psiphon-tunnel-core-binaries at
-    // commit ef9ab04f41a2a127976e02ea5f70a813b9ae1446; only a 32-bit Windows build exists.
+    // commit 5a650eb27b17e444ce04be2ad41a1ea2bdad576b; only a 32-bit Windows build exists.
     // A URL pinned to a full commit always serves these bytes.
     public static DownloadableEngine Psiphon { get; } = new(
         ExitProxyKind.Psiphon,
-        "ef9ab04",
-        new Uri("https://github.com/Psiphon-Labs/psiphon-tunnel-core-binaries/raw/ef9ab04f41a2a127976e02ea5f70a813b9ae1446/windows/psiphon-tunnel-core-i686.exe"),
-        "ca9cb3ab5a9131c8c686da47027bb967d0dc5b8ea20ab9cfea10d4ebf4424f22",
-        28225536,
+        "5a650eb",
+        new Uri("https://github.com/Psiphon-Labs/psiphon-tunnel-core-binaries/raw/5a650eb27b17e444ce04be2ad41a1ea2bdad576b/windows/psiphon-tunnel-core-i686.exe"),
+        "1e211bdd7a584faa9f9bad345595ed57249e6b867d17bb5da4c70a6f0e041db4",
+        28419584,
         "psiphon-tunnel-core.exe");
 
     public static PsiphonProcessOptions CreatePsiphon(RuntimePaths paths) => new()

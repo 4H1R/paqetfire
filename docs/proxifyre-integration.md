@@ -1,7 +1,7 @@
 # ProxiFyre integration contract
 
 This note records the production integration contract for PaqetFire. It was
-rechecked against ProxiFyre 2.8.0 documentation and source on 2026-12-02.
+rechecked against ProxiFyre 2.10.1 documentation and source on 2026-12-16.
 
 ## Runtime model
 
@@ -99,9 +99,9 @@ official MSI file set includes `ProxiFyre.exe`, its `.config`,
 and `NLog.config`. The authoritative list is in the
 [upstream MSI contents](https://github.com/wiresock/proxifyre/blob/main/docs/installer.md#msi-contents-and-behavior).
 
-The bundled 2.8.0 payload comes from the official x64 ZIP and is verified against
+The bundled 2.10.1 payload comes from the official x64 ZIP and is verified against
 the published archive checksum and the per-file manifest. The ZIP does not
-include prerequisite installers. Upstream's first-party 2.8.0 binaries are
+include prerequisite installers. Upstream's first-party 2.10.1 binaries are
 unsigned; archive and file digests establish the pinned artifact identity.
 
 Since 2.6.3 the engine refuses to run from a directory that standard users can

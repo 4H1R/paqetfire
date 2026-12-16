@@ -36,8 +36,8 @@ internal static class BundledEngineOptions
     {
         ExecutablePath = paths.ProxiFyreExecutablePath,
         ConfigurationPath = paths.ProxiFyreConfigurationPath,
-        Version = "2.8.0",
-        ExpectedExecutableSha256 = "1cbb4fbc8f170c32cd7b9e1435150f1bea6eca89941c262852daf1819d7572fb",
+        Version = "2.10.1",
+        ExpectedExecutableSha256 = "db1656ba753a6a5226cc9094d6a8d31f2167ade0e12013bdaa4bb077824a67b9",
         ReadinessTimeout = TimeSpan.FromSeconds(8),
     };
 }
