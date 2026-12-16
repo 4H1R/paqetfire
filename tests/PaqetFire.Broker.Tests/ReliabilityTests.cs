@@ -99,7 +99,7 @@ public sealed class ReliabilityTests
             unrelated.Kill();
             await unrelated.WaitForExitAsync();
             await orphan.WaitForExitAsync();
-            Directory.Delete(directory, recursive: true);
+            StandInProcess.DeleteDirectory(directory);
         }
     }
 

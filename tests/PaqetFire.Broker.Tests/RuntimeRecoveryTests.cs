@@ -487,14 +487,7 @@ internal sealed class RuntimeFixture : IAsyncDisposable
     {
         await paqet.DisposeAsync();
         await xray.DisposeAsync();
-        try
-        {
-            Directory.Delete(root, recursive: true);
-        }
-        catch (IOException)
-        {
-            // Best effort for a temporary directory.
-        }
+        StandInProcess.DeleteDirectory(root);
     }
 
     private sealed class SettingsStore : IMachineSettingsStore
