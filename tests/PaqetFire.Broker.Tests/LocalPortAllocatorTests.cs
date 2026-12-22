@@ -86,18 +86,28 @@ public sealed class LocalPortAllocatorTests
     [Fact]
     public void IsFreeSeesAListenerAndItsRelease()
     {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        try
+        // Another program or a parallel test can take a released port at once, so one
+        // busy port proves nothing; a release that is never seen on any port does.
+        for (var attempt = 0; attempt < 10; attempt++)
         {
-            Assert.False(LocalPortAllocator.IsFree(IPAddress.Loopback, port));
-        }
-        finally
-        {
-            listener.Stop();
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            try
+            {
+                Assert.False(LocalPortAllocator.IsFree(IPAddress.Loopback, port));
+            }
+            finally
+            {
+                listener.Stop();
+            }
+
+            if (LocalPortAllocator.IsFree(IPAddress.Loopback, port))
+            {
+                return;
+            }
         }
 
-        Assert.True(LocalPortAllocator.IsFree(IPAddress.Loopback, port));
+        Assert.Fail("No released port was seen as free.");
     }
 }
