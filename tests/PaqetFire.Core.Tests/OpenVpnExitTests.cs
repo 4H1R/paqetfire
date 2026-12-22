@@ -255,8 +255,8 @@ public sealed class OpenVpnExitTests
         Assert.Equal("ForceIPv4", exit.GetProperty("streamSettings").GetProperty("sockopt").GetProperty("domainStrategy").GetString());
         Assert.Equal("PaqetFire Exit", exit.GetProperty("streamSettings").GetProperty("sockopt").GetProperty("interface").GetString());
         var rules = document.RootElement.GetProperty("routing").GetProperty("rules").EnumerateArray().ToArray();
-        var last = rules[^1];
-        Assert.Equal(("tcp,udp", "exit"), (last.GetProperty("network").GetString(), last.GetProperty("outboundTag").GetString()));
+        // Traffic no rule matched goes to the first outbound.
+        Assert.Equal("exit", document.RootElement.GetProperty("outbounds")[0].GetProperty("tag").GetString());
         // Xray stays the only resolver; its encrypted queries leave through the exit as well.
         var remoteDns = Assert.Single(rules, rule =>
             rule.TryGetProperty("inboundTag", out var tags) && tags.EnumerateArray().Any(tag => tag.GetString() == "dns-remote"));

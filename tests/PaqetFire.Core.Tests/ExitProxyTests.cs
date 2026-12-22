@@ -57,9 +57,10 @@ public sealed class ExitProxyTests
         Assert.Equal(1084, server.GetProperty("port").GetInt32());
 
         var rules = document.RootElement.GetProperty("routing").GetProperty("rules").EnumerateArray().ToArray();
-        var last = rules[^2..];
-        Assert.Equal(("tcp", "exit"), (last[0].GetProperty("network").GetString(), last[0].GetProperty("outboundTag").GetString()));
-        Assert.Equal(("udp", "paqet"), (last[1].GetProperty("network").GetString(), last[1].GetProperty("outboundTag").GetString()));
+        // TCP that no rule matched goes to the first outbound; see XrayJsonConfigurationWriter.
+        Assert.Equal("exit", outbounds[0].GetProperty("tag").GetString());
+        Assert.Equal(("udp", "paqet"), (rules[^1].GetProperty("network").GetString(), rules[^1].GetProperty("outboundTag").GetString()));
+        Assert.DoesNotContain(rules, rule => rule.TryGetProperty("network", out var network) && network.GetString() != "udp");
         // Direct and DNS rules still come first.
         Assert.Contains(rules, rule => rule.GetProperty("outboundTag").GetString() == "direct");
     }
@@ -72,11 +73,51 @@ public sealed class ExitProxyTests
 
         Assert.DoesNotContain(document.RootElement.GetProperty("outbounds").EnumerateArray(),
             outbound => outbound.GetProperty("tag").GetString() == XrayJsonConfigurationWriter.ExitOutboundTag);
-        var last = document.RootElement.GetProperty("routing").GetProperty("rules").EnumerateArray().Last();
-        Assert.Equal("tcp,udp", last.GetProperty("network").GetString());
-        Assert.Equal("paqet", last.GetProperty("outboundTag").GetString());
-        Assert.False(last.TryGetProperty("port", out _));
+        Assert.Equal("paqet", document.RootElement.GetProperty("outbounds")[0].GetProperty("tag").GetString());
+        Assert.DoesNotContain(document.RootElement.GetProperty("routing").GetProperty("rules").EnumerateArray(),
+            rule => rule.TryGetProperty("network", out _) && !rule.TryGetProperty("port", out _));
     }
+
+    [Theory]
+    [InlineData(XrayDomainStrategy.AsIs)]
+    [InlineData(XrayDomainStrategy.IPOnDemand)]
+    public void OtherStrategiesKeepAnExplicitFinalRule(XrayDomainStrategy strategy)
+    {
+        using var plain = JsonDocument.Parse(new XrayJsonConfigurationWriter().Write(Policy(exit: null) with { DomainStrategy = strategy }));
+        using var psiphon = JsonDocument.Parse(new XrayJsonConfigurationWriter().Write(
+            Policy(new SocksExitOutbound(1084)) with { DomainStrategy = strategy }));
+
+        Assert.Equal(("tcp,udp", "paqet"), FinalRules(plain)[^1]);
+        Assert.Equal([("tcp", "exit"), ("udp", "paqet")], FinalRules(psiphon)[^2..]);
+    }
+
+    [Fact]
+    public void TheSystemResolverIsNeverAskedAboutTunneledNames()
+    {
+        // The network's own DNS can forge an address that a direct IP rule matches.
+        using var document = JsonDocument.Parse(new XrayJsonConfigurationWriter().Write(
+            Policy(exit: null) with { Dns = new XrayDnsPolicy(XrayDnsResolver.System, ["192.168.1.1"]) }));
+
+        Assert.Equal(("tcp,udp", "paqet"), FinalRules(document)[^1]);
+    }
+
+    [Fact]
+    public void WithoutIpRulesNoNameIsResolvedForRouting()
+    {
+        var policy = Policy(exit: null) with { RegionalPreset = RegionalRoutingPreset.None, BypassLan = false };
+        using var without = JsonDocument.Parse(new XrayJsonConfigurationWriter().Write(policy));
+        using var with = JsonDocument.Parse(new XrayJsonConfigurationWriter().Write(
+            policy with { DirectRouteDestinations = ["203.0.113.0/24"] }));
+
+        Assert.Equal(("tcp,udp", "paqet"), FinalRules(without)[^1]);
+        Assert.DoesNotContain(("tcp,udp", "paqet"), FinalRules(with));
+    }
+
+    private static (string?, string?)[] FinalRules(JsonDocument document) =>
+        document.RootElement.GetProperty("routing").GetProperty("rules").EnumerateArray()
+            .Where(rule => rule.TryGetProperty("network", out _) && !rule.TryGetProperty("port", out _))
+            .Select(rule => (rule.GetProperty("network").GetString(), rule.GetProperty("outboundTag").GetString()))
+            .ToArray();
 
     [Theory]
     [InlineData(1080)]

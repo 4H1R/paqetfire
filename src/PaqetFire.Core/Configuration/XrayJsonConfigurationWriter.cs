@@ -74,6 +74,15 @@ public sealed class XrayJsonConfigurationWriter : IXrayConfigurationWriter
             .Select(destination => destination.Value)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        // IPIfNonMatch resolves a host name for the IP rules only when no rule matched it, so a
+        // final match-everything rule would switch those rules off for every host name. The
+        // first outbound carries unmatched traffic instead. Without IP rules the lookup would
+        // be wasted, and with the System resolver it would ask the network's own DNS about
+        // tunneled names, whose forged answers could send them direct.
+        var resolvesUnmatchedHosts = policy.DomainStrategy == XrayDomainStrategy.IPIfNonMatch &&
+                                     dns is not null &&
+                                     (directIps.Length > 0 || policy.BlockMalware || policy.BypassLan ||
+                                      policy.RegionalPreset == RegionalRoutingPreset.IranDirect);
         var userInboundTags = new List<string> { "proxifyre-in" };
         if (policy.LanShare is not null) userInboundTags.Add("lan-share-in");
         if (policy.HotspotShare is not null) userInboundTags.Add("hotspot-share-in");
@@ -207,12 +216,15 @@ public sealed class XrayJsonConfigurationWriter : IXrayConfigurationWriter
             }
             writer.WriteEndArray();
 
+            // Xray sends traffic no rule matched to the first outbound, so with an exit that is
+            // the exit: routed traffic must never leave without it.
             writer.WriteStartArray("outbounds");
-            WritePaqetOutbound(writer, policy.EngineCredentials, ports.Paqet);
             if (policy.Exit is { } exit)
             {
                 WriteExitOutbound(writer, exit);
             }
+
+            WritePaqetOutbound(writer, policy.EngineCredentials, ports.Paqet);
 
             if (dns is null)
             {
@@ -325,10 +337,14 @@ public sealed class XrayJsonConfigurationWriter : IXrayConfigurationWriter
             if (policy.Exit is { CarriesUdp: false })
             {
                 // The exit relays TCP only, so UDP still leaves from the Paqet server.
-                WriteNetworkRule(writer, "tcp", port: null, ExitOutboundTag);
+                if (!resolvesUnmatchedHosts)
+                {
+                    WriteNetworkRule(writer, "tcp", port: null, ExitOutboundTag);
+                }
+
                 WriteNetworkRule(writer, "udp", port: null, PaqetOutboundTag);
             }
-            else
+            else if (!resolvesUnmatchedHosts)
             {
                 WriteNetworkRule(writer, "tcp,udp", port: null, policy.Exit is null ? PaqetOutboundTag : ExitOutboundTag);
             }

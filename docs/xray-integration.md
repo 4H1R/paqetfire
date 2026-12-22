@@ -74,8 +74,8 @@ direct outbound never receive placeholders.
 - Validation rejects FakeDNS with the System resolver, without IPv4 routing,
   and with application exclusions in all-applications mode, where excluded
   applications share the Windows cache but bypass capture.
-- With the `IPIfNonMatch` domain strategy, a domain that matches no domain rule
-  is still resolved over DNS-over-HTTPS once so the IP rules (`geoip:ir`,
+- With the `IPIfNonMatch` domain strategy and at least one IP rule, a domain that
+  matches no other rule is still resolved over DNS-over-HTTPS once so the IP rules (`geoip:ir`,
   custom ranges) can be checked; FakeDNS removes the application's own lookup,
   not that one. Xray caches the answer.
 - Profiles saved before FakeDNS became the default keep their stored value.
@@ -118,8 +118,23 @@ Rules are evaluated in this order; the first match wins:
    to Paqet.
 
 `IPIfNonMatch` is the default domain strategy; `AsIs` and `IPOnDemand` are also
-available. TCP/UDP and IPv4/IPv6 selection is enforced by ProxiFyre capture, not
-by Xray rules.
+available. `IPIfNonMatch` looks a name up for the IP rules only when no rule
+matched it, so step 8 is then not written as a rule: a match-everything rule
+would switch `geoip:ir`, custom ranges, and the malware ranges off for every
+host name. Xray sends unmatched traffic to its first outbound, which is Paqet, or
+the exit when the profile uses one. Two cases keep the explicit rule:
+
+- no IP rule is configured, so the lookup would be wasted;
+- the resolver is System. The lookup would ask the network's own DNS about
+  tunneled names, and a forged answer could send a blocked site direct. IP rules
+  then apply only to connections without a known host name.
+
+The rules that match UDP by port or network (Block QUIC, and UDP to Paqet with
+Psiphon) still match before that lookup. A browser whose QUIC is blocked this way
+retries over TCP, which does reach the IP rules.
+
+TCP/UDP and IPv4/IPv6 selection is enforced by ProxiFyre capture, not by Xray
+rules.
 
 ## Routing data
 
@@ -177,10 +192,12 @@ them; with bundled data the page shows a hint instead.
 
 ## Lifecycle and integrity
 
-The broker validates the generated JSON with `xray run -test` before launch,
-and skips that extra process when the configuration is byte-for-byte the one
-that last passed. Paqet and Xray start at the same time; Xray only dials Paqet
-when traffic arrives. ProxiFyre starts once both are ready. Disconnect and
+Xray checks the generated JSON as it starts; a rejected configuration ends the
+start with the reason Xray printed. There is no separate `xray run -test` first,
+because it would load the same routing data twice. Downloaded routing data is
+still checked that way before it becomes active.
+
+Paqet and Xray start at the same time; Xray only dials Paqet when traffic arrives. ProxiFyre starts once both are ready. Disconnect and
 rollback stop ProxiFyre, then Xray and Paqet. Xray's executable and GeoIP/GeoSite databases are pinned in the
 payload manifest and verified before a connection may start.
 
