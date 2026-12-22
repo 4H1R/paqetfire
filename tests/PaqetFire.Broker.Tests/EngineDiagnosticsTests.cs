@@ -76,6 +76,19 @@ public sealed class EngineDiagnosticsTests
     }
 
     [Fact]
+    public void ALongOutputLineKeepsTheReasonAtItsEnd()
+    {
+        var text = new System.Text.StringBuilder();
+
+        ReadinessReport.AppendOutput(text, "Xray",
+            ["Failed to start: " + new string('x', 600) + " > code not found in geosite.dat: MALWARE"], silentHint: null);
+
+        Assert.Contains("Failed to start: ", text.ToString(), StringComparison.Ordinal);
+        Assert.EndsWith("code not found in geosite.dat: MALWARE", text.ToString(), StringComparison.Ordinal);
+        Assert.True(text.Length < 300);
+    }
+
+    [Fact]
     public void ATimeoutBeforeTheEngineOpensItsPortSaysSoAndSuggestsLogging()
     {
         int port;

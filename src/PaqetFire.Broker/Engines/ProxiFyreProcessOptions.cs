@@ -12,7 +12,7 @@ public sealed record ProxiFyreProcessOptions
 
     public TimeSpan ReadinessTimeout { get; init; } = TimeSpan.FromSeconds(8);
 
-    public TimeSpan ProbeInterval { get; init; } = TimeSpan.FromMilliseconds(150);
+    public TimeSpan ProbeInterval { get; init; } = TimeSpan.FromMilliseconds(50);
 
     public int MaximumLogEntries { get; init; } = 128;
 

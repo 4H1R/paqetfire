@@ -16,6 +16,9 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Program.cs provides Main so a second launch can be redirected to the running instance. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <!-- Precompiled code: without it every start compiles the app's own assemblies again. The
+         Windows projection stays IL, which keeps it one file shared by both installed programs. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Platform)' == 'ARM64'">
@@ -36,6 +39,10 @@
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
     <!-- MIT-licensed QR encoder for the hotspot share code. -->
     <PackageReference Include="QRCoder" Version="1.8.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
   </ItemGroup>
 
   <ItemGroup>

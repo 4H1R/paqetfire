@@ -15,6 +15,7 @@ internal static class ReadinessReport
 {
     private const int LastLineCount = 3;
     private const int MaximumLineLength = 240;
+    private const int KeptLineStart = 60;
 
     /// <param name="probeFailure">Why the last connection to the port failed, when one was attempted.</param>
     /// <param name="notListening">What it means that the engine runs but has not opened the port yet.</param>
@@ -80,7 +81,7 @@ internal static class ReadinessReport
     public static void AppendOutput(StringBuilder text, string engine, IReadOnlyList<string> output, string? silentHint)
     {
         var lines = output.Where(line => !string.IsNullOrWhiteSpace(line)).TakeLast(LastLineCount)
-            .Select(line => line.Length > MaximumLineLength ? line[..MaximumLineLength] + "…" : line.Trim())
+            .Select(line => Shorten(line.Trim()))
             .ToArray();
         if (lines.Length == 0)
         {
@@ -95,6 +96,11 @@ internal static class ReadinessReport
 
         text.Append(engine).Append("'s last output: ").Append(string.Join(" | ", lines));
     }
+
+    // Xray chains causes on one line with the actual reason last, so the middle is dropped.
+    private static string Shorten(string line) => line.Length <= MaximumLineLength
+        ? line
+        : $"{line[..KeptLineStart]}…{line[^(MaximumLineLength - KeptLineStart)..]}";
 
     /// <summary>A short reason for a failed connection attempt to an engine's port.</summary>
     public static string DescribeConnectFailure(Exception exception) => exception switch

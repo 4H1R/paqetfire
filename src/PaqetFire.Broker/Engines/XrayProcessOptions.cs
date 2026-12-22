@@ -20,8 +20,6 @@ public sealed record XrayProcessOptions
 
     public TimeSpan ReadinessTimeout { get; init; } = TimeSpan.FromSeconds(15);
 
-    public TimeSpan ValidationTimeout { get; init; } = TimeSpan.FromSeconds(15);
-
-    /// <summary>The check and readiness budget when Xray loads downloaded routing data, which is larger than the bundled data.</summary>
+    /// <summary>The readiness budget, and the limit for checking a download, when Xray loads downloaded routing data, which is larger than the bundled data.</summary>
     public TimeSpan UpdatedDataTimeout { get; init; } = TimeSpan.FromSeconds(45);
 }

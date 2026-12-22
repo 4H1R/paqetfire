@@ -11,13 +11,13 @@ public sealed class XrayProcessAdapter : IEngineAdapter, IAsyncDisposable
 {
     private static readonly TimeSpan ForceKillTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan StoppingTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(1);
     internal const string AssetLocationVariable = "XRAY_LOCATION_ASSET";
     private readonly XrayProcessOptions options;
     private readonly LocalPortPlan? ports;
     private System.Net.IPEndPoint? startedEndpoint;
     private readonly RoutingDataFileVerifier routingDataVerifier;
     private RoutingDataSet routingData = RoutingDataSet.Bundled;
-    private byte[]? lastValidatedConfiguration;
     private readonly SemaphoreSlim lifecycleGate = new(1, 1);
     private readonly object stateLock = new();
     private readonly Queue<XrayProcessLogEntry> logs = new();
@@ -130,17 +130,8 @@ public sealed class XrayProcessAdapter : IEngineAdapter, IAsyncDisposable
             var data = RoutingData;
             // Held until Xray is ready, so the databases it loads are the bytes just verified.
             await using var dataLease = await OpenRoutingDataAsync(data, cancellationToken).ConfigureAwait(false);
-            try
-            {
-                await ValidateConfigurationAsync(data, TimeoutFor(data, options.ValidationTimeout), cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            catch (TimeoutException exception) when (data.IsUpdated)
-            {
-                throw new RoutingDataUnavailableException(
-                    "Xray's configuration check did not finish in time with the downloaded routing data.", exception);
-            }
-
+            // No separate `xray run -test` first: it loads the same configuration and databases
+            // this start loads, and a rejected configuration ends this start with the reason Xray printed.
             SetState(EngineState.Starting, "Waiting for Xray's local policy endpoint.");
             var launchedAt = DateTimeOffset.Now;
             var started = CreateProcess(options.ConfigurationPath, testOnly: false, data.AssetDirectory);
@@ -159,14 +150,13 @@ public sealed class XrayProcessAdapter : IEngineAdapter, IAsyncDisposable
                 expectedExit = false;
             }
 
-            _ = PumpAsync(started.StandardOutput);
-            _ = PumpAsync(started.StandardError);
+            var output = Task.WhenAll(PumpAsync(started.StandardOutput), PumpAsync(started.StandardError));
             try
             {
                 EngineProcessJob.Assign(started);
                 try
                 {
-                    await WaitUntilReadyAsync(started, endpoint, launchedAt, TimeoutFor(data, options.ReadinessTimeout), cancellationToken)
+                    await WaitUntilReadyAsync(started, output, endpoint, launchedAt, TimeoutFor(data, options.ReadinessTimeout), cancellationToken)
                         .ConfigureAwait(false);
                 }
                 catch (TimeoutException exception) when (data.IsUpdated)
@@ -391,39 +381,12 @@ public sealed class XrayProcessAdapter : IEngineAdapter, IAsyncDisposable
         }
     }
 
-    private async Task ValidateConfigurationAsync(RoutingDataSet data, TimeSpan timeout, CancellationToken cancellationToken)
-    {
-        // `xray run -test` loads the GeoIP/GeoSite databases and costs a few hundred
-        // milliseconds. An identical configuration already passed it with the same data,
-        // and the executable and databases are verified before every start.
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(await File.ReadAllBytesAsync(options.ConfigurationPath, cancellationToken)
-            .ConfigureAwait(false));
-        hash.AppendData(Encoding.UTF8.GetBytes("\n" + data.Fingerprint));
-        var digest = hash.GetHashAndReset();
-        lock (stateLock)
-        {
-            if (lastValidatedConfiguration is not null &&
-                CryptographicOperations.FixedTimeEquals(lastValidatedConfiguration, digest))
-            {
-                return;
-            }
-        }
-
-        using var validation = CreateProcess(options.ConfigurationPath, testOnly: true, data.AssetDirectory);
-        await RunValidationAsync(validation, timeout, cancellationToken).ConfigureAwait(false);
-        lock (stateLock)
-        {
-            lastValidatedConfiguration = digest;
-        }
-    }
-
     /// <returns>What Xray printed, such as deprecation warnings for an accepted configuration.</returns>
     internal static async Task<string> RunValidationAsync(
         Process validation,
         TimeSpan timeout,
         CancellationToken cancellationToken,
-        string rejection = "Xray rejected the generated regional policy")
+        string rejection = "Xray rejected the configuration")
     {
         if (!validation.Start())
         {
@@ -526,6 +489,7 @@ public sealed class XrayProcessAdapter : IEngineAdapter, IAsyncDisposable
 
     private async Task WaitUntilReadyAsync(
         Process started,
+        Task output,
         System.Net.IPEndPoint endpoint,
         DateTimeOffset launchedAt,
         TimeSpan readinessTimeout,
@@ -540,6 +504,8 @@ public sealed class XrayProcessAdapter : IEngineAdapter, IAsyncDisposable
             {
                 if (started.HasExited)
                 {
+                    // The exit can be seen before the reason Xray printed has been read.
+                    await Task.WhenAny(output, Task.Delay(OutputDrainTimeout, timeout.Token)).ConfigureAwait(false);
                     var exited = new StringBuilder($"Xray exited during startup with code {started.ExitCode}. ");
                     ReadinessReport.AppendOutput(exited, "Xray", StartupOutput(launchedAt), silentHint: null);
                     throw new InvalidOperationException(exited.ToString());

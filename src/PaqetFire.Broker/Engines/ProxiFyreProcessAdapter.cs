@@ -21,8 +21,9 @@ public sealed class ProxiFyreProcessAdapter : IEngineAdapter, IAsyncDisposable
     // Without the marker, a process that survives this long has initialized routing.
     private static readonly TimeSpan FallbackStablePeriod = TimeSpan.FromSeconds(2);
 
-    // After the marker, a short wait still catches an immediate crash on bad rules.
-    private static readonly TimeSpan ReadyStablePeriod = TimeSpan.FromMilliseconds(400);
+    // After the marker, a short wait still catches an immediate crash on bad rules. A later
+    // one is reported by the process exit and handled by route supervision.
+    private static readonly TimeSpan ReadyStablePeriod = TimeSpan.FromMilliseconds(150);
 
     private readonly ProxiFyreProcessOptions options;
     private readonly Func<CancellationToken, Task>? beforeLaunch;
@@ -342,7 +343,7 @@ public sealed class ProxiFyreProcessAdapter : IEngineAdapter, IAsyncDisposable
         }
     }
 
-    private async Task WaitUntilReadyAsync(Process started, ProxiFyreLogTail log, CancellationToken cancellationToken)
+    internal async Task WaitUntilReadyAsync(Process started, ProxiFyreLogTail log, CancellationToken cancellationToken)
     {
         var elapsed = Stopwatch.StartNew();
         TimeSpan? markerAt = null;
