@@ -15,8 +15,8 @@ internal static class BundledEngineOptions
         TrustedExecutableRoot = paths.PayloadRoot,
         TrustedConfigurationRoot = paths.PayloadRoot,
         SocksEndpoint = new IPEndPoint(IPAddress.Loopback, 1080),
-        Version = "v1.0.0-alpha.23",
-        ExpectedExecutableSha256 = "b0190c7cd2ba5cbf8af53df806857cc87e2feafa5d79ee456dfd95aec8d5c8e5",
+        Version = "v1.0.0-alpha.24",
+        ExpectedExecutableSha256 = "c0580b8be5a91f6f4fa66c3c769dc929e03ce34f39830d603c77069c360758fb",
         ReadinessTimeout = TimeSpan.FromSeconds(30),
     };
 

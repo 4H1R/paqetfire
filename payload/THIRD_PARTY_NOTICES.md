@@ -3,10 +3,10 @@
 PaqetFire distributes the following independently maintained engine payloads as
 an aggregate. Each engine remains under its upstream license.
 
-## Paqet v1.0.0-alpha.23
+## Paqet v1.0.0-alpha.24
 
 - Project: https://github.com/4H1R/paqet, a fork of https://github.com/hanselime/paqet
-- Exact source: https://github.com/4H1R/paqet/tree/v1.0.0-alpha.23
+- Exact source: https://github.com/4H1R/paqet/tree/v1.0.0-alpha.24
 - License: MIT
 
 ## ProxiFyre 2.10.1

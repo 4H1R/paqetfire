@@ -2,9 +2,9 @@
 
 ## Pinned runtime
 
-PaqetFire pins the Windows x64 Paqet payload to `v1.0.0-alpha.23` of the
+PaqetFire pins the Windows x64 Paqet payload to `v1.0.0-alpha.24` of the
 [4H1R/paqet](https://github.com/4H1R/paqet) fork
-(`dcd281c6392e397607ba95c0f7362e024f248539`), which is upstream
+(`a6af20f7dfa0b86a80029d30b8da0517a3fcd769`), which is upstream
 `hanselime/paqet` `v1.0.0-alpha.21` plus transport performance work, client
 pool and configuration-loading fixes, and a leaner packet path: a hand-written
 packet encoder and decoder, payloads handed to KCP straight from the capture
@@ -12,10 +12,12 @@ buffer, one goroutine per relayed connection, idle sockets releasing their copy
 buffers, allocation-free SOCKS5 UDP, and freed memory returned to the OS when
 traffic goes quiet. alpha.23 adds a send window that follows the measured rate of
 the route instead of always filling it, cheaper ACK handling, TCP half-close, and
-new streams avoiding a connection the server went silent on. The release binary
-is 13,986,816 bytes with SHA-256:
+new streams avoiding a connection the server went silent on. alpha.24 keeps that
+window from getting stuck at a very low speed after light traffic, or after delay
+and loss the connection did not cause. The release binary
+is 13,987,840 bytes with SHA-256:
 
-`B0190C7CD2BA5CBF8AF53DF806857CC87E2FEAFA5D79EE456DFD95AEC8D5C8E5`
+`C0580B8BE5A91F6F4FA66C3C769DC929E03CE34F39830D603C77069C360758FB`
 
 Since alpha.22 the fork numbers its releases itself, so its `v1.0.0-alpha.22` and
 later are not upstream releases of the same name. The wire protocol is unchanged, so
@@ -54,7 +56,7 @@ UDP-associate; the on-demand connection verification report does.
 ## Configuration support
 
 `PaqetProfile`, `PaqetConfigurationValidator`, and `PaqetYamlConfigurationWriter`
-cover the client options of Paqet v1.0.0-alpha.23:
+cover the client options of Paqet v1.0.0-alpha.24:
 
 - SOCKS5 listen endpoint and optional username/password authentication;
 - TCP/UDP port forwards;
@@ -116,7 +118,7 @@ startup through Windows, whose lookups ProxiFyre may be capturing into a route
 that is not up yet, as during a transport restart or a kill-switch guard.
 
 When updating the pinned release, re-audit the client schema in the fork's
-[`internal/conf`](https://github.com/4H1R/paqet/tree/dcd281c6392e397607ba95c0f7362e024f248539/internal/conf)
+[`internal/conf`](https://github.com/4H1R/paqet/tree/a6af20f7dfa0b86a80029d30b8da0517a3fcd769/internal/conf)
 rather than cached web examples, and align the validator's ranges with it.
 
 ## Tunnel watchdog
