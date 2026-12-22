@@ -8,8 +8,8 @@ public sealed record PaqetAdvancedOptions
 {
     // Paqet's client defaults (512 receive, 128 send) cap a 150 ms route near 37/9 Mbit/s.
     // These match the server's default 1024-packet send window for downloads, and leave
-    // uploads below the server's receive window. Presets disable congestion control, so
-    // larger send windows would mostly add queueing on slow uplinks.
+    // uploads below the server's receive window. They are upper bounds: Paqet's presets
+    // keep in flight only what the path was measured to carry.
     public const int RecommendedKcpReceiveWindow = 1024;
     public const int RecommendedKcpSendWindow = 512;
 
@@ -32,6 +32,7 @@ public sealed record PaqetAdvancedOptions
 
     public int? KcpResend { get; init; }
 
+    /// <summary>0 is KCP's TCP-like window, 1 turns control off, 2 follows the measured rate as presets do.</summary>
     public int? KcpNoCongestion { get; init; }
 
     public bool? KcpWriteDelay { get; init; }

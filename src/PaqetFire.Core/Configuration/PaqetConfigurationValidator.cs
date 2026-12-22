@@ -8,6 +8,9 @@ namespace PaqetFire.Core.Configuration;
 public static partial class PaqetConfigurationValidator
 {
     private const int MaximumBufferBytes = int.MaxValue;
+    // Paqet's own defaults, for checking a value against a field left blank.
+    private const int DefaultSmuxBufferBytes = 32 * 1024 * 1024;
+    private const int DefaultStreamBufferBytes = 2 * 1024 * 1024;
     private static readonly HashSet<char> TcpFlagCharacters = new("FSRPAUECN");
     private static readonly HashSet<string> KcpModes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -33,7 +36,7 @@ public static partial class PaqetConfigurationValidator
         var errors = new List<string>();
         ValidateEndpoint(profile.ServerEndpoint, "Server endpoint", loopbackOnly: false, errors);
         ValidateEndpoint(profile.LocalSocksEndpoint, "Local SOCKS endpoint", loopbackOnly: true, errors);
-        // Paqet v1.0.0-alpha.21-a2 enforces the pcap/IFNAMSIZ limit on all platforms.
+        // Paqet v1.0.0-alpha.23 enforces the pcap/IFNAMSIZ limit on all platforms.
         ValidateText(profile.InterfaceName, "Network interface", 15, errors);
 
         if (!TryParseInterfaceGuid(profile.InterfaceGuid, out _))
@@ -222,8 +225,8 @@ public static partial class PaqetConfigurationValidator
         ValidateRange(profile.SmuxKeepAliveSeconds, 1, 86_400, "SMUX keepalive", errors);
         ValidateRange(profile.SmuxKeepAliveTimeoutSeconds, 1, 86_400, "SMUX keepalive timeout", errors);
 
-        if ((profile.StreamBufferBytes ?? 2 * 1024 * 1024) > (profile.SmuxBufferBytes ?? 4 * 1024 * 1024))
-            errors.Add("Stream buffer must not exceed the SMUX buffer (defaults: 2 MiB and 4 MiB).");
+        if ((profile.StreamBufferBytes ?? DefaultStreamBufferBytes) > (profile.SmuxBufferBytes ?? DefaultSmuxBufferBytes))
+            errors.Add("Stream buffer must not exceed the SMUX buffer (defaults: 2 MiB and 32 MiB).");
 
         if ((profile.SmuxKeepAliveTimeoutSeconds ?? 8) < (profile.SmuxKeepAliveSeconds ?? 2))
         {
@@ -235,7 +238,7 @@ public static partial class PaqetConfigurationValidator
             ValidateRequiredRange(profile.KcpNoDelay, 0, 1, "KCP nodelay", errors);
             ValidateRequiredRange(profile.KcpIntervalMilliseconds, 10, 5_000, "KCP interval", errors);
             ValidateRequiredRange(profile.KcpResend, 0, 2, "KCP resend", errors);
-            ValidateRequiredRange(profile.KcpNoCongestion, 0, 1, "KCP congestion switch", errors);
+            ValidateRequiredRange(profile.KcpNoCongestion, 0, 2, "KCP congestion control", errors);
         }
 
         if ((profile.FecDataShards is null) != (profile.FecParityShards is null))

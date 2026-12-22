@@ -2,21 +2,28 @@
 
 ## Pinned runtime
 
-PaqetFire pins the Windows x64 Paqet payload to `v1.0.0-alpha.21-a2` of the
+PaqetFire pins the Windows x64 Paqet payload to `v1.0.0-alpha.23` of the
 [4H1R/paqet](https://github.com/4H1R/paqet) fork
-(`3f9014f0986384357256efe9da093006162eac54`), which is upstream
+(`dcd281c6392e397607ba95c0f7362e024f248539`), which is upstream
 `hanselime/paqet` `v1.0.0-alpha.21` plus transport performance work, client
 pool and configuration-loading fixes, and a leaner packet path: a hand-written
 packet encoder and decoder, payloads handed to KCP straight from the capture
 buffer, one goroutine per relayed connection, idle sockets releasing their copy
 buffers, allocation-free SOCKS5 UDP, and freed memory returned to the OS when
-traffic goes quiet. The release binary is 9,529,344 bytes with SHA-256:
+traffic goes quiet. alpha.23 adds a send window that follows the measured rate of
+the route instead of always filling it, cheaper ACK handling, TCP half-close, and
+new streams avoiding a connection the server went silent on. The release binary
+is 13,986,816 bytes with SHA-256:
 
-`8939E1D8AC79E67075D6E6A4DED0FF8BB69141A9C1C3EF5AA955CEC37CC3DFB5`
+`B0190C7CD2BA5CBF8AF53DF806857CC87E2FEAFA5D79EE456DFD95AEC8D5C8E5`
 
-Fork tags follow `v<upstream-version>-a<N>`. The wire protocol is unchanged, so
+Since alpha.22 the fork numbers its releases itself, so its `v1.0.0-alpha.22` and
+later are not upstream releases of the same name. The wire protocol is unchanged, so
 the fork interoperates with upstream servers and clients in every combination;
-the server still needs the same key, KCP mode, MTU, and FEC shards.
+the server still needs the same key, KCP mode, MTU, and FEC shards. The send
+window only affects the side that sends, so downloads gain from it once the
+server is updated too. alpha.22 servers can give each user a key of their own;
+that needs `aes-128-gcm` on both ends and nothing else on the client.
 
 The release artifact must be downloaded from the fork's GitHub release, not
 copied from an existing machine. Release automation independently verifies the
@@ -47,7 +54,7 @@ UDP-associate; the on-demand connection verification report does.
 ## Configuration support
 
 `PaqetProfile`, `PaqetConfigurationValidator`, and `PaqetYamlConfigurationWriter`
-cover the client options of Paqet v1.0.0-alpha.21-a2:
+cover the client options of Paqet v1.0.0-alpha.23:
 
 - SOCKS5 listen endpoint and optional username/password authentication;
 - TCP/UDP port forwards;
@@ -65,13 +72,17 @@ values are deliberately omitted so the bundled engine supplies its defaults,
 except the KCP windows: blank receive/send windows are written as 1024/512
 packets. Paqet's client defaults of 512/128 cap a 150 ms route at roughly
 37/9 Mbit/s, while its server sends with a 1024-packet window by default.
+Both are upper bounds: the presets use `nocongestion: 2`, which keeps in flight
+only what the route was measured to carry. Manual mode also accepts 0 (TCP-like)
+and 1 (always the full window). `smuxbuf` defaults to 32 MiB; a profile that
+still sets the old 4 MiB default can let two paused streams stall the others.
 Logging defaults to `warn` because `info` records every SOCKS destination.
 Existing profiles keep their saved log level. Manual controls are disabled when
 a preset would override them. The app offers the documented manual ranges; its
 keepalive inputs use positive seconds up to one day. Blank fields select
 defaults instead of upstream's zero sentinel. Optional low-level port-forward
 rules remain a writer capability, separate from packet tuning. The `transport.tcpbuf` and `transport.udpbuf` fields that appear
-in older upstream examples do not exist in alpha.21 and are not written.
+in older upstream examples do not exist in the pinned version and are not written.
 
 The fork logs unknown or misplaced configuration keys as a warning instead of
 ignoring them silently, and warns when manual KCP controls are set with a
@@ -105,7 +116,7 @@ startup through Windows, whose lookups ProxiFyre may be capturing into a route
 that is not up yet, as during a transport restart or a kill-switch guard.
 
 When updating the pinned release, re-audit the client schema in the fork's
-[`internal/conf`](https://github.com/4H1R/paqet/tree/3f9014f0986384357256efe9da093006162eac54/internal/conf)
+[`internal/conf`](https://github.com/4H1R/paqet/tree/dcd281c6392e397607ba95c0f7362e024f248539/internal/conf)
 rather than cached web examples, and align the validator's ranges with it.
 
 ## Tunnel watchdog

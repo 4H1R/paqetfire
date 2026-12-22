@@ -38,8 +38,8 @@ public sealed partial class MainWindow
             (value, edited) => value with { KcpIntervalMilliseconds = edited }, 10, 5000));
         manualTuningControls.Add(AddAdvancedNumber("Fast retransmit · 0, 1 or 2", "Resends a lost packet early after this many skipped acknowledgments; 0 turns it off. Manual mode only.", value => value.KcpResend,
             (value, edited) => value with { KcpResend = edited }, 0, 2));
-        manualTuningControls.Add(AddAdvancedNumber("Disable congestion control · 0 or 1", "1 ignores congestion for maximum throughput. Manual mode only.", value => value.KcpNoCongestion,
-            (value, edited) => value with { KcpNoCongestion = edited }, 0, 1));
+        manualTuningControls.Add(AddAdvancedNumber("Congestion control · 0, 1 or 2", "2 follows the measured speed of the route, as the presets do. 1 always sends the full window, which can flood a slow link. 0 is TCP-like and slow on distant links. Manual mode only.", value => value.KcpNoCongestion,
+            (value, edited) => value with { KcpNoCongestion = edited }, 0, 2));
         manualTuningControls.Add(AddAdvancedChoice("Delay writes", "Batches writes into fewer, larger packets. Manual mode only.", ["Default", "On", "Off"],
             value => value.KcpWriteDelay is null ? "Default" : value.KcpWriteDelay.Value ? "On" : "Off",
             (value, edited) => value with { KcpWriteDelay = edited == "Default" ? null : edited == "On" }));

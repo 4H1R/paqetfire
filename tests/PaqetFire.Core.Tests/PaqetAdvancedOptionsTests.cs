@@ -42,12 +42,33 @@ public sealed class PaqetAdvancedOptionsTests
             new() { KcpReceiveWindow = 32769 }, new() { PcapSocketBufferBytes = 104857601 },
             new() { LocalIpv4Port = 1234, ConnectionCount = 2 },
             new() { LocalIpv6Endpoint = "[2001:db8::1]:1234", Ipv6RouterMac = "aa:bb:cc:dd:ee:ff" },
-            new() { StreamBufferBytes = 4194305 }, new() { SmuxBufferBytes = 1024 },
+            new() { StreamBufferBytes = 33554433 }, new() { SmuxBufferBytes = 1024 },
             new() { SmuxKeepAliveSeconds = 9 }, new() { SmuxKeepAliveTimeoutSeconds = 1 },
             new() { FecDataShards = 256, FecParityShards = 1 },
         }) Assert.NotEmpty(PaqetConfigurationValidator.ValidateAdvanced(options, "fast"));
         Assert.NotEmpty(PaqetConfigurationValidator.ValidateAdvanced(new(), "manual"));
     }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public void ManualModeAcceptsEveryCongestionControlOfTheBundledPaqet(int value, bool accepted)
+    {
+        var options = new PaqetAdvancedOptions
+        {
+            KcpNoDelay = 1, KcpIntervalMilliseconds = 20, KcpResend = 2, KcpNoCongestion = value,
+        };
+        Assert.Equal(accepted, PaqetConfigurationValidator.ValidateAdvanced(options, "manual").Count == 0);
+        if (accepted)
+            Assert.Contains($"nocongestion: {value}\n",
+                new PaqetYamlConfigurationWriter().Write(options.ApplyTo(Profile("manual")), "test-key"));
+    }
+
+    [Fact]
+    public void AStreamBufferUpToTheDefaultSmuxBufferIsAccepted() =>
+        Assert.Empty(PaqetConfigurationValidator.ValidateAdvanced(new() { StreamBufferBytes = 33554432 }, "fast"));
 
     [Fact]
     public void DisabledFecAndEqualKeepaliveDurationsAreSupported()

@@ -126,6 +126,67 @@ public sealed class BundledEngineCompatibilityTests
     }
 
     [BundledEngineTheory]
+    [InlineData("fast", false)]
+    [InlineData("fast3", true)]
+    [InlineData("manual", true)]
+    public async Task PaqetAcceptsGeneratedConfiguration(string mode, bool allOptions)
+    {
+        var executable = await VerifyEngineAsync(EngineKind.Paqet);
+        // Paqet looks the interface up by name while checking; nothing is captured or sent.
+        var adapter = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+            .First(candidate => candidate.Name.Length <= 15);
+        var options = allOptions
+            ? new PaqetAdvancedOptions
+            {
+                LocalIpv4Port = 43210, LocalIpv6Endpoint = "[2001:db8::1]:43210", Ipv6RouterMac = "aa:bb:cc:dd:ee:ff",
+                PcapSocketBufferBytes = 4194304, KcpNoDelay = 1, KcpIntervalMilliseconds = 20, KcpResend = 2,
+                KcpNoCongestion = 2, KcpWriteDelay = false, KcpAckNoDelay = true, KcpMtu = 1300,
+                KcpReceiveWindow = 2048, KcpSendWindow = 1024, KcpBlock = "aes-128-gcm",
+                SmuxBufferBytes = 33554432, StreamBufferBytes = 2097152, SmuxKeepAliveSeconds = 2,
+                SmuxKeepAliveTimeoutSeconds = 8, FecDataShards = 10, FecParityShards = 3,
+            }
+            : new PaqetAdvancedOptions();
+        var profile = options.ApplyTo(new PaqetProfile("192.0.2.10:9999", "127.0.0.1:1080", adapter.Name, adapter.Id,
+            "192.0.2.20", "aa:bb:cc:dd:ee:ff", ["PA"], ["PA"], mode)
+        {
+            SocksUsername = "test-user", SocksPassword = "test-password",
+            ForwardRules = [new("127.0.0.1:5353", "192.0.2.53:53", "udp")],
+        });
+        var configurationPath = Path.Combine(Path.GetTempPath(), $"PaqetFire-paqet-{Guid.NewGuid():N}.yaml");
+        try
+        {
+            await File.WriteAllTextAsync(configurationPath, new PaqetYamlConfigurationWriter().Write(profile, "test-key"));
+            using var validation = new Process
+            {
+                StartInfo = new ProcessStartInfo(executable)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                },
+            };
+            foreach (var argument in new[] { "check", "-c", configurationPath })
+            {
+                validation.StartInfo.ArgumentList.Add(argument);
+            }
+            var output = await XrayProcessAdapter.RunValidationAsync(validation, TimeSpan.FromSeconds(30), CancellationToken.None);
+            // The preset ignores manual controls, which the writer must leave out, and Paqet
+            // only warns about keys it does not know.
+            Assert.Contains("OK (client)", output);
+            Assert.DoesNotContain("unknown", output, StringComparison.OrdinalIgnoreCase);
+            if (mode == "manual")
+            {
+                Assert.DoesNotContain("are ignored", output, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        finally
+        {
+            File.Delete(configurationPath);
+        }
+    }
+
+    [BundledEngineTheory]
     [InlineData(RoutingMode.AllApplications, true, true, true, true, false)]
     [InlineData(RoutingMode.SelectedApplications, true, false, true, false, false)]
     [InlineData(RoutingMode.SelectedApplications, false, true, false, true, false)]
