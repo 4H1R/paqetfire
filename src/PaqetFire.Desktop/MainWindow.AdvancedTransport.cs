@@ -49,9 +49,9 @@ public sealed partial class MainWindow
         AddAdvancedNumber("MTU (bytes)", "The largest packet Paqet sends; lower it if the network drops large packets.", value => value.KcpMtu,
             (value, edited) => value with { KcpMtu = edited }, 50, 1500);
         AddAdvancedNumber("Receive window (packets)", "Packets that can arrive before they are acknowledged; larger helps fast, distant links.", value => value.KcpReceiveWindow,
-            (value, edited) => value with { KcpReceiveWindow = edited }, 1, 32768, PaqetAdvancedOptions.RecommendedKcpReceiveWindow);
+            (value, edited) => value with { KcpReceiveWindow = edited }, 1, 32768, PaqetAdvancedOptions.PaqetDefaultKcpReceiveWindow);
         AddAdvancedNumber("Send window (packets)", "Packets that can be in flight before an acknowledgment; larger helps fast, distant links.", value => value.KcpSendWindow,
-            (value, edited) => value with { KcpSendWindow = edited }, 1, 32768, PaqetAdvancedOptions.RecommendedKcpSendWindow);
+            (value, edited) => value with { KcpSendWindow = edited }, 1, 32768);
         AddAdvancedChoice("Encryption algorithm", "Must match the server. none (insecure) turns off encryption and key authentication.", AdvancedTransportText.EncryptionChoices,
             value => AdvancedTransportText.EncryptionChoice(value.KcpBlock), (value, edited) => value with { KcpBlock = edited },
             AdvancedTransportText.EncryptionLabel, ConfirmEncryptionChoiceAsync);

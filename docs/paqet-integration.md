@@ -2,9 +2,9 @@
 
 ## Pinned runtime
 
-PaqetFire pins the Windows x64 Paqet payload to `v1.0.0-alpha.24` of the
+PaqetFire pins the Windows x64 Paqet payload to `v1.0.0-alpha.25` of the
 [4H1R/paqet](https://github.com/4H1R/paqet) fork
-(`a6af20f7dfa0b86a80029d30b8da0517a3fcd769`), which is upstream
+(`65e2fb3fcfe04635cd71b23b020e4ef723485671`), which is upstream
 `hanselime/paqet` `v1.0.0-alpha.21` plus transport performance work, client
 pool and configuration-loading fixes, and a leaner packet path: a hand-written
 packet encoder and decoder, payloads handed to KCP straight from the capture
@@ -14,10 +14,13 @@ traffic goes quiet. alpha.23 adds a send window that follows the measured rate o
 the route instead of always filling it, cheaper ACK handling, TCP half-close, and
 new streams avoiding a connection the server went silent on. alpha.24 keeps that
 window from getting stuck at a very low speed after light traffic, or after delay
-and loss the connection did not cause. The release binary
-is 13,987,840 bytes with SHA-256:
+and loss the connection did not cause. alpha.25 paces what it sends, shares one
+ACK packet between packets that arrive together, speeds up AES-GCM on CPUs
+without PCLMULQDQ, and raises the default windows to 8192 packets and the
+buffers to 8 MiB per stream and 64 MiB per connection. The release binary
+is 14,014,976 bytes with SHA-256:
 
-`C0580B8BE5A91F6F4FA66C3C769DC929E03CE34F39830D603C77069C360758FB`
+`08E7D7D6176C80CE04BB0F71D051F17C078E13B4724EEA819932821E784A8A12`
 
 Since alpha.22 the fork numbers its releases itself, so its `v1.0.0-alpha.22` and
 later are not upstream releases of the same name. The wire protocol is unchanged, so
@@ -56,7 +59,7 @@ UDP-associate; the on-demand connection verification report does.
 ## Configuration support
 
 `PaqetProfile`, `PaqetConfigurationValidator`, and `PaqetYamlConfigurationWriter`
-cover the client options of Paqet v1.0.0-alpha.24:
+cover the client options of Paqet v1.0.0-alpha.25:
 
 - SOCKS5 listen endpoint and optional username/password authentication;
 - TCP/UDP port forwards;
@@ -70,13 +73,16 @@ Advanced transport settings additionally expose logging, IPv4 source port,
 optional IPv6 capture details, PCAP buffering, connection count, and all KCP
 tuning fields through `PaqetAdvancedOptions`. These settings survive save,
 duplicate, switch, protected storage, and portable exports. Null numeric/boolean
-values are deliberately omitted so the bundled engine supplies its defaults,
-except the KCP windows: blank receive/send windows are written as 1024/512
-packets. Paqet's client defaults of 512/128 cap a 150 ms route at roughly
-37/9 Mbit/s, while its server sends with a 1024-packet window by default.
-Both are upper bounds: the presets use `nocongestion: 2`, which keeps in flight
-only what the route was measured to carry. Manual mode also accepts 0 (TCP-like)
-and 1 (always the full window). `smuxbuf` defaults to 32 MiB; a profile that
+values are deliberately omitted so the bundled engine supplies its defaults.
+That includes the KCP windows: before alpha.25 PaqetFire wrote blank
+receive/send windows as 1024/512 packets, because Paqet's client defaults of
+512/128 capped a 150 ms route at roughly 37/9 Mbit/s. alpha.25 defaults both to
+8192 packets (the send window stays 128 in manual mode without `nocongestion: 2`)
+and paces what it sends, so the fallback would now cap the route. Windows are
+upper bounds: the presets use `nocongestion: 2`, which keeps in flight
+only what the route was measured to carry. What a server still on alpha.24 or
+older sends is limited by its own send window, 1024 packets by default. Manual mode also accepts 0 (TCP-like)
+and 1 (always the full window). `smuxbuf` defaults to 64 MiB and `streambuf` to 8 MiB; a profile that
 still sets the old 4 MiB default can let two paused streams stall the others.
 Logging defaults to `warn` because `info` records every SOCKS destination.
 Existing profiles keep their saved log level. Manual controls are disabled when

@@ -8,7 +8,7 @@ registers the installed engine paths with Windows Restart Manager, and waits for
 the broker to stop its owned engine processes before replacing files.
 The setup wizard shows an explicit completion screen and installs both Start Menu
 and Desktop shortcuts so users can immediately tell that installation succeeded.
-It also installs the pinned Paqet alpha.24 payload (4H1R fork), Xray 26.11.9,
+It also installs the pinned Paqet alpha.25 payload (4H1R fork), Xray 26.11.9,
 and ProxiFyre 2.10.1, removes any obsolete standalone `ProxiFyreService` (the broker supervises
 ProxiFyre as a child process), and creates its program-scoped Windows Firewall
 exceptions. The broker restores those four rules by name before every connect if

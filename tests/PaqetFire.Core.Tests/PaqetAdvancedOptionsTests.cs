@@ -42,11 +42,14 @@ public sealed class PaqetAdvancedOptionsTests
             new() { KcpReceiveWindow = 32769 }, new() { PcapSocketBufferBytes = 104857601 },
             new() { LocalIpv4Port = 1234, ConnectionCount = 2 },
             new() { LocalIpv6Endpoint = "[2001:db8::1]:1234", Ipv6RouterMac = "aa:bb:cc:dd:ee:ff" },
-            new() { StreamBufferBytes = 33554433 }, new() { SmuxBufferBytes = 1024 },
+            // Paqet alpha.25 defaults: 8 MiB per stream, 64 MiB per connection.
+            new() { StreamBufferBytes = 67108865 }, new() { SmuxBufferBytes = 8388607 },
             new() { SmuxKeepAliveSeconds = 9 }, new() { SmuxKeepAliveTimeoutSeconds = 1 },
             new() { FecDataShards = 256, FecParityShards = 1 },
         }) Assert.NotEmpty(PaqetConfigurationValidator.ValidateAdvanced(options, "fast"));
         Assert.NotEmpty(PaqetConfigurationValidator.ValidateAdvanced(new(), "manual"));
+        Assert.Empty(PaqetConfigurationValidator.ValidateAdvanced(new() { StreamBufferBytes = 67108864 }, "fast"));
+        Assert.Empty(PaqetConfigurationValidator.ValidateAdvanced(new() { SmuxBufferBytes = 8388608 }, "fast"));
     }
 
     [Theory]

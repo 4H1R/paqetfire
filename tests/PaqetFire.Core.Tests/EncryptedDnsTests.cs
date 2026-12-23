@@ -216,7 +216,7 @@ public sealed class EncryptedDnsTests
     }
 
     [Fact]
-    public void PaqetDefaultsLogWarningsAndWidenTheKcpWindows()
+    public void PaqetDefaultsLogWarningsAndLeaveTheKcpWindowsToPaqet()
     {
         var profile = new PaqetAdvancedOptions().ApplyTo(new PaqetProfile(
             "203.0.113.10:8443", "127.0.0.1:1080", "Ethernet", "7b35c9bb-cf61-4c14-9f3d-53b7468c7cc8",
@@ -229,8 +229,9 @@ public sealed class EncryptedDnsTests
         var yaml = new PaqetYamlConfigurationWriter().Write(profile, "transport-secret");
 
         Assert.Contains("level: \"warn\"", yaml, StringComparison.Ordinal);
-        Assert.Contains("rcvwnd: 1024", yaml, StringComparison.Ordinal);
-        Assert.Contains("sndwnd: 512", yaml, StringComparison.Ordinal);
+        // Blank windows are left to Paqet, whose alpha.25 defaults exceed any former fallback.
+        Assert.DoesNotContain("rcvwnd:", yaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("sndwnd:", yaml, StringComparison.Ordinal);
         Assert.Contains("username: \"engine-user\"", yaml, StringComparison.Ordinal);
         Assert.Contains("password: \"engine-password\"", yaml, StringComparison.Ordinal);
     }

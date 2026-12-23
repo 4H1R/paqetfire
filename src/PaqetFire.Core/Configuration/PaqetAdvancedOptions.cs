@@ -1,17 +1,14 @@
 namespace PaqetFire.Core.Configuration;
 
 /// <summary>
-/// Optional Paqet packet tuning. Null values retain the bundled engine defaults, except
-/// the KCP windows, which fall back to PaqetFire's recommended sizes.
+/// Optional Paqet packet tuning. Null values retain the bundled engine defaults.
 /// </summary>
 public sealed record PaqetAdvancedOptions
 {
-    // Paqet's client defaults (512 receive, 128 send) cap a 150 ms route near 37/9 Mbit/s.
-    // These match the server's default 1024-packet send window for downloads, and leave
-    // uploads below the server's receive window. They are upper bounds: Paqet's presets
-    // keep in flight only what the path was measured to carry.
-    public const int RecommendedKcpReceiveWindow = 1024;
-    public const int RecommendedKcpSendWindow = 512;
+    // Since alpha.25 Paqet defaults both KCP windows to 8192 packets and paces what it
+    // sends; the send window stays 128 only in manual mode without nocongestion 2. Writing
+    // PaqetFire's former 1024/512 fallback would cap every route below those defaults.
+    public const int PaqetDefaultKcpReceiveWindow = 8192;
 
     // Paqet logs every SOCKS destination at info level.
     public string LogLevel { get; init; } = "warn";
@@ -74,8 +71,8 @@ public sealed record PaqetAdvancedOptions
         KcpWriteDelay = KcpWriteDelay,
         KcpAckNoDelay = KcpAckNoDelay,
         KcpMtu = KcpMtu,
-        KcpReceiveWindow = KcpReceiveWindow ?? RecommendedKcpReceiveWindow,
-        KcpSendWindow = KcpSendWindow ?? RecommendedKcpSendWindow,
+        KcpReceiveWindow = KcpReceiveWindow,
+        KcpSendWindow = KcpSendWindow,
         KcpBlock = KcpBlock,
         SmuxBufferBytes = SmuxBufferBytes,
         StreamBufferBytes = StreamBufferBytes,
