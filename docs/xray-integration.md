@@ -53,6 +53,11 @@ keeps the previous behavior.
 - The direct outbound resolves through the same module (`UseIP`), and the query
   strategy drops unrouted address families: IPv4-only routing returns no AAAA
   records, so applications are not steered onto an uncaptured IPv6 path.
+- An answer whose TTL has passed is still used for up to an hour while Xray fetches
+  a fresh one (`serveStale`, `serveExpiredTTL`), so returning to a site does not
+  wait for another tunnel round trip. The cache ends with the Xray process.
+  `enableParallelQuery` stays off because it also sent LAN names to the public
+  resolvers.
 
 ### FakeDNS (on for new profiles)
 

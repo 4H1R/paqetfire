@@ -159,6 +159,7 @@ The broker, not the desktop app, keeps the route the user asked for:
   address). Only engines whose generated configuration changed are restarted;
   ProxiFyre never is. When Xray restarts, the Windows DNS cache is flushed
   because FakeDNS placeholders belong to the Xray process that issued them.
+  A wanted route that is down is retried as soon as the change is handled.
 - Resume from sleep always restarts Paqet, whose KCP session is stale by then.
 - The intent to stay connected and the active profile are kept in
   `%ProgramData%\PaqetFire\broker-state.json` (DPAPI, SYSTEM and

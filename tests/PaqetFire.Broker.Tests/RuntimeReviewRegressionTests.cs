@@ -54,6 +54,27 @@ public sealed class RuntimeReviewRegressionTests
     }
 
     [Fact]
+    public async Task ANetworkChangeReconnectsAWantedRouteWithoutWaitingForTheNextTick()
+    {
+        var (state, catalog) = await WantedRouteAsync();
+        await using var fixture = await RuntimeFixture.StartAsync(state: state, catalog: catalog);
+        var signal = new BrokerSignal();
+        using var worker = new BrokerWorker(
+            NullLogger<BrokerWorker>.Instance, null!, fixture.Runtime, null!, signal: signal);
+        var monitor = new NetworkChangeMonitor(fixture.Runtime, NullLogger<NetworkChangeMonitor>.Instance, signal);
+        using var stopping = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        // The tick is far away, so only the network change can start the reconnect.
+        var supervising = worker.MonitorAsync(stopping.Token, TimeSpan.FromMinutes(5));
+        var watching = monitor.RunAsync(stopping.Token);
+
+        monitor.NotifyResumed();
+        await fixture.Controller.ConnectEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        await stopping.CancelAsync();
+        await Task.WhenAll(supervising, watching);
+    }
+
+    [Fact]
     public void ABusyRuntimeDefersAnOverdueRecoveryInsteadOfSpinning()
     {
         var now = DateTimeOffset.UtcNow;

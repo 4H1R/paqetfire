@@ -58,6 +58,19 @@ public sealed class EncryptedDnsTests
         Assert.Equal("UseIP", outbounds["direct"].GetProperty("streamSettings").GetProperty("sockopt").GetProperty("domainStrategy").GetString());
     }
 
+    [Fact]
+    public void ExpiredAnswersAreServedForALimitedTimeAndResolversAreNeverRaced()
+    {
+        using var document = Write(Policy(new XrayDnsPolicy(XrayDnsResolver.Cloudflare, ["192.168.1.1"])));
+        var dns = document.RootElement.GetProperty("dns");
+
+        Assert.True(dns.GetProperty("serveStale").GetBoolean());
+        // Zero would mean no limit, so an address could be used long after it moved.
+        Assert.Equal(3600, dns.GetProperty("serveExpiredTTL").GetInt32());
+        // Racing the resolvers also asks the public ones for local names.
+        Assert.False(dns.TryGetProperty("enableParallelQuery", out _));
+    }
+
     [Theory]
     [InlineData(XrayDnsResolver.Google, "https://8.8.8.8/dns-query")]
     [InlineData(XrayDnsResolver.Quad9, "https://9.9.9.9/dns-query")]

@@ -573,6 +573,11 @@ public sealed class XrayJsonConfigurationWriter : IXrayConfigurationWriter
         }
 
         writer.WriteEndArray();
+        // An expired answer is used at once while a fresh one is fetched, so a site visited
+        // again does not wait for a tunnel round trip. After an hour it is looked up first.
+        // enableParallelQuery is left off: it also asks the public resolvers for local names.
+        writer.WriteBoolean("serveStale", true);
+        writer.WriteNumber("serveExpiredTTL", 3600);
         writer.WriteString("queryStrategy", (dns.ResolveIpv4, dns.ResolveIpv6) switch
         {
             (true, false) => "UseIPv4",

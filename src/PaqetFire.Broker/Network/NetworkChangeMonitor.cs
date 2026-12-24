@@ -8,7 +8,10 @@ namespace PaqetFire.Broker.Network;
 /// runtime. A Wi-Fi roam or DHCP renewal raises several events within a second; acting
 /// on each would restart Paqet repeatedly against a network that is still settling.
 /// </summary>
-public sealed class NetworkChangeMonitor(IPaqetFireRuntime runtime, ILogger<NetworkChangeMonitor> logger)
+public sealed class NetworkChangeMonitor(
+    IPaqetFireRuntime runtime,
+    ILogger<NetworkChangeMonitor> logger,
+    BrokerSignal? signal = null)
 {
     public static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(1500);
 
@@ -49,6 +52,10 @@ public sealed class NetworkChangeMonitor(IPaqetFireRuntime runtime, ILogger<Netw
                     // rest of the service's life; the next change event tries again.
                     logger.LogWarning(exception, "The route could not be adapted to the network change.");
                 }
+
+                // The runtime is free again, so a wanted route that is down reconnects now
+                // instead of at the monitor's next tick.
+                signal?.Notify();
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
