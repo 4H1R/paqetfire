@@ -137,6 +137,7 @@ public sealed class LiveStatsTests
         var live = new LiveStatsViewModel();
 
         live.Apply(new LiveConnectionStats(since.AddSeconds(15), true, since, 1000, 10_000));
+        Assert.False(live.HasPublicAddress);
         live.Apply(new LiveConnectionStats(since.AddSeconds(17), true, since, 3048, 2_107_152, 147, since.AddSeconds(16), "104.28.214.164", "IR"));
 
         Assert.Equal("00:00:17", live.ElapsedText);
@@ -147,6 +148,7 @@ public sealed class LiveStatsTests
         Assert.Equal(LatencyQuality.Good, live.Quality);
         Assert.Equal("IR", live.CountryCode);
         Assert.Equal("104.28.214.164", live.PublicAddressText);
+        Assert.True(live.HasPublicAddress);
         Assert.Equal(LiveStatsViewModel.PingHistoryLength, live.PingBars.Count);
         Assert.Equal(1, live.PingBars[^1].Opacity);
     }

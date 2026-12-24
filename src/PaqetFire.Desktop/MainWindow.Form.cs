@@ -210,19 +210,10 @@ public sealed partial class MainWindow
         }
     }
 
-    // Saving while connected restarts the route, so the Routing page says so on its button.
-    private string RoutingSaveButtonText(BrokerConnectionState state) =>
-        ProfileSwitch.RestartsRoute(state) ? "Save and reconnect" : "Save routing policy";
-
-    private Visibility RoutingSaveAndConnectVisibility(bool connected) =>
-        connected ? Visibility.Collapsed : Visibility.Visible;
-
     private void SetPendingChanges(bool pending)
     {
         hasPendingConfigurationChanges = pending;
-        ConnectionPendingText.Text = RoutingPendingText.Text = pending
-            ? "Pending changes — save to apply the connection profile and routing policy."
-            : "No pending changes.";
+        UpdateSaveBar();
     }
 
     /// <summary>Switches FakeDNS off with an explanation instead of letting the broker reject the save.</summary>
@@ -300,22 +291,54 @@ public sealed partial class MainWindow
 
     private void SetSaveActionsEnabled(bool enabled)
     {
-        if (ConnectionSaveActions is null || RoutingSaveActions is null) return;
-        foreach (var button in ConnectionSaveActions.Children.Concat(RoutingSaveActions.Children).OfType<Button>())
-            button.IsEnabled = enabled;
+        if (SaveBar is null) return;
+        DiscardChangesButton.IsEnabled = SaveAndConnectButton.IsEnabled = SaveChangesButton.IsEnabled = enabled;
     }
 
     /// <summary>
-    /// A save while connected restarts the route, so the Connection page's Save says so and
-    /// the redundant Save and connect is hidden.
+    /// The save bar is on screen while the form has edits and one of its two pages is open.
+    /// A save while connected restarts the route, so the button says so and the redundant
+    /// Save and connect is hidden.
     /// </summary>
-    private void UpdateConnectionSaveActions()
+    private void UpdateSaveBar()
     {
-        if (SaveProfileButton is null || SaveAndConnectButton is null) return;
+        if (SaveBar is null) return;
+        SaveBar.Visibility = hasPendingConfigurationChanges &&
+            (ConnectionPage.Visibility == Visibility.Visible || RoutingPage.Visibility == Visibility.Visible)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         // Saving restarts the route in every live state, not only a fully connected one.
-        var connected = ProfileSwitch.RestartsRoute(ViewModel.ConnectionState);
-        SaveProfileButton.Content = connected ? "Save and reconnect" : "Save profile";
-        SaveAndConnectButton.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
+        var restarts = ProfileSwitch.RestartsRoute(ViewModel.ConnectionState);
+        SaveChangesButton.Content = restarts ? "Save and reconnect" : "Save";
+        SaveAndConnectButton.Visibility = restarts ? Visibility.Collapsed : Visibility.Visible;
+        SaveBarDetailText.Text = restarts
+            ? "Paqet connection and Routing are saved together. Your connection restarts."
+            : "Paqet connection and Routing are saved together.";
+    }
+
+    private void SaveBarGrid_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        StackColumns(SaveBarGrid, e.NewSize.Width < 560 * uiSettings.TextScaleFactor, 10);
+
+    /// <summary>Puts back the last saved form, including the boxes whose secrets are not part of it.</summary>
+    private void DiscardChangesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (appliedFormState is not { } applied || configurationSaveInProgress) return;
+        formPopulationDepth++;
+        try
+        {
+            ClearFieldErrors();
+            TransportKeyBox.Password = string.Empty;
+            SharePasswordBox.Password = string.Empty;
+            ApplySavedOpenVpn(savedOpenVpn);
+            PopulateForm(applied);
+        }
+        finally
+        {
+            formPopulationDepth--;
+        }
+
+        ConnectionInfoBar.IsOpen = RoutingInfoBar.IsOpen = ExitProxyInfoBar.IsOpen = false;
+        AddActivity("Unsaved changes discarded.");
     }
 
     private void SetConfigurationEditingEnabled(bool enabled)
@@ -383,39 +406,15 @@ public sealed partial class MainWindow
     {
         ClearFieldErrors();
         AdvancedTransportExpander.IsExpanded |= errors.Any(IsAdvancedOptionError);
-        Control? first = null;
-        foreach (var message in errors)
+        if (errors.Count == 0) return;
+        var invalid = errors.Select(message => (Message: message, Control: FieldFor(message))).ToList();
+        var first = invalid[0].Control;
+
+        // A page that was never opened has no visual tree, so open it before looking for a field's row or tab.
+        NavigateTo(new Control[] { ProfilePicker, ServerEndpointBox, TransportKeyBox, KcpModeBox, LocalFlagsBox, RemoteFlagsBox, AdvancedTransportExpander }.Contains(first) ? "connection" : "routing");
+        RootGrid.UpdateLayout();
+        foreach (var (message, control) in invalid)
         {
-            var control = message switch
-            {
-                var m when m.Contains("profile name") => (Control)ProfilePicker,
-                var m when m.Contains("Psiphon exit country") => PsiphonRegionBox,
-                var m when m.Contains("OpenVPN username") => OpenVpnUsernameBox,
-                var m when m.Contains("OpenVPN password") => OpenVpnPasswordBox,
-                var m when m.Contains("OpenVPN configuration") || m.Contains("OpenVPN exit") => OpenVpnImportButton,
-                var m when m.Contains("exit proxy") || m.Contains("Psiphon exit") => ExitProxyBox,
-                var m when m.Contains("server must") => ServerEndpointBox,
-                var m when m.Contains("transport key") => TransportKeyBox,
-                var m when m.Contains("KCP mode") => KcpModeBox,
-                var m when m.Contains("local TCP") => LocalFlagsBox,
-                var m when m.Contains("remote TCP") => RemoteFlagsBox,
-                var m when IsAdvancedOptionError(m) => AdvancedTransportExpander,
-                var m when m.Contains("hotspot") && m.Contains("port") => HotspotPortBox,
-                var m when m.Contains("SOCKS5 port") => LanSharePortBox,
-                var m when m.Contains("username") => ShareUsernameBox,
-                var m when m.Contains("password") => SharePasswordBox,
-                var m when m.Contains("direct-route destination") => DirectRouteDestinationsBox,
-                var m when m.Contains("exclusion") => UserExclusionsBox,
-                var m when m.Contains("application", StringComparison.OrdinalIgnoreCase) => SelectedApplicationsBox,
-                var m when m.Contains("protocol") => RouteTcpCheckBox,
-                var m when m.Contains("address family") => RouteIpv4CheckBox,
-                var m when m.Contains("regional") => RegionalPresetBox,
-                var m when m.Contains("domain strategy") => DomainStrategyBox,
-                var m when m.Contains("DNS resolver") => DnsResolverBox,
-                var m when m.Contains("FakeDNS") => FakeDnsSwitch,
-                _ => (Control)RoutingModeButtons,
-            };
-            first ??= control;
             // Place the message immediately after the field's row without changing its header.
             DependencyObject row = control;
             while (VisualTreeHelper.GetParent(row) is DependencyObject parent && parent is not StackPanel)
@@ -428,27 +427,56 @@ public sealed partial class MainWindow
                     TextWrapping = TextWrapping.Wrap,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 };
-                if (Application.Current.Resources.TryGetValue("SystemFillColorCriticalBrush", out var critical) && critical is Brush brush)
-                {
-                    error.Foreground = brush;
-                }
+                error.Foreground = ThemeBrush("PaqetFireToneCriticalBrush");
 
                 panel.Children.Insert(panel.Children.IndexOf(rowElement) + 1, error);
                 fieldErrors.Add((control, panel, error));
             }
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(control, message);
         }
-        if (first is null) return;
-        NavigateTo(new Control[] { ProfilePicker, ServerEndpointBox, TransportKeyBox, KcpModeBox, LocalFlagsBox, RemoteFlagsBox, AdvancedTransportExpander }.Contains(first) ? "connection" : "routing");
+        ShowRoutingSectionOf(first);
         for (DependencyObject? ancestor = first; ancestor is not null; ancestor = VisualTreeHelper.GetParent(ancestor))
             if (ancestor is Expander expander) expander.IsExpanded = true;
-        var invalidControl = first;
         DispatcherQueue.TryEnqueue(() =>
         {
-            invalidControl.Focus(FocusState.Programmatic);
-            invalidControl.StartBringIntoView();
+            // A tab that was just opened has no size yet, so scrolling would stop short.
+            RootGrid.UpdateLayout();
+            first.Focus(FocusState.Programmatic);
+            // Centered, so the message below the field is not left under the save bar.
+            first.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0.5 });
         });
     }
+
+    /// <summary>The field a validation message is about.</summary>
+    private Control FieldFor(string message) => message switch
+    {
+        var m when m.Contains("profile name") => (Control)ProfilePicker,
+        var m when m.Contains("Psiphon exit country") => PsiphonRegionBox,
+        var m when m.Contains("OpenVPN username") => OpenVpnUsernameBox,
+        var m when m.Contains("OpenVPN password") => OpenVpnPasswordBox,
+        var m when m.Contains("OpenVPN configuration") || m.Contains("OpenVPN exit") => OpenVpnImportButton,
+        var m when m.Contains("exit proxy") || m.Contains("Psiphon exit") => ExitProxyBox,
+        var m when m.Contains("server must") => ServerEndpointBox,
+        var m when m.Contains("transport key") => TransportKeyBox,
+        var m when m.Contains("KCP mode") => KcpModeBox,
+        var m when m.Contains("local TCP") => LocalFlagsBox,
+        var m when m.Contains("remote TCP") => RemoteFlagsBox,
+        var m when IsAdvancedOptionError(m) => AdvancedTransportExpander,
+        var m when m.Contains("hotspot") && m.Contains("port") => HotspotPortBox,
+        var m when m.Contains("SOCKS5 port") => LanSharePortBox,
+        var m when m.Contains("username") => ShareUsernameBox,
+        var m when m.Contains("password") => SharePasswordBox,
+        var m when m.Contains("direct-route destination") => DirectRouteDestinationsBox,
+        var m when m.Contains("exclusion") => UserExclusionsBox,
+        var m when m.Contains("application", StringComparison.OrdinalIgnoreCase) => SelectedApplicationsBox,
+        var m when m.Contains("protocol") => RouteTcpCheckBox,
+        var m when m.Contains("address family") => RouteIpv4CheckBox,
+        var m when m.Contains("regional") => RegionalPresetBox,
+        var m when m.Contains("domain strategy") => DomainStrategyBox,
+        var m when m.Contains("DNS resolver") => DnsResolverBox,
+        var m when m.Contains("FakeDNS") => FakeDnsSwitch,
+        _ => (Control)RoutingModeButtons,
+    };
 
     private bool TryCreateBrokerSettings(out PaqetFireSettings settings, out string error)
     {

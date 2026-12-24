@@ -79,6 +79,8 @@ public sealed class DesktopPreferences
 
     public bool ShowNotifications { get; set; } = true;
 
+    public AppTheme Theme { get; set; }
+
     /// <summary>The first close to the notification area has explained that PaqetFire keeps running.</summary>
     public bool TrayNoticeShown { get; set; }
 
@@ -87,6 +89,14 @@ public sealed class DesktopPreferences
     public bool ConnectOnTrustedNetworks { get; set; }
 
     public List<NetworkRulePreference> NetworkRules { get; set; } = [];
+}
+
+/// <summary>The window theme; the Settings list shows these in order.</summary>
+public enum AppTheme
+{
+    System,
+    Light,
+    Dark,
 }
 
 public sealed class NetworkRulePreference

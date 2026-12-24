@@ -10,6 +10,8 @@ public sealed record VerificationRemedy(string Text, string? ActionText = null, 
 {
     public const string ConnectionPage = "connection";
     public const string RoutingPage = "routing";
+    /// <summary>The Routing tab with the DNS resolver.</summary>
+    public const string RoutingDnsPage = "routing:destinations";
 
     private const string OpenConnection = "Open Paqet connection";
     private const string OpenRouting = "Open Routing";
@@ -48,7 +50,7 @@ public sealed record VerificationRemedy(string Text, string? ActionText = null, 
             OpenRouting, RoutingPage),
         VerificationCheckKind.DnsLeak => new(
             "Choose an encrypted DNS resolver, save, and verify again.",
-            OpenRouting, RoutingPage),
+            OpenRouting, RoutingDnsPage),
         VerificationCheckKind.Ipv6 => new(
             "If your server or network has no IPv6, turn off IPv6 routing.",
             OpenRouting, RoutingPage),

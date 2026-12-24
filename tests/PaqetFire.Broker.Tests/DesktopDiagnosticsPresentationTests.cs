@@ -55,7 +55,7 @@ public sealed class DesktopDiagnosticsPresentationTests
     [Theory]
     [InlineData(VerificationCheckKind.TcpIpv4, VerificationRemedy.ConnectionPage)]
     [InlineData(VerificationCheckKind.PublicAddress, VerificationRemedy.ConnectionPage)]
-    [InlineData(VerificationCheckKind.DnsLeak, VerificationRemedy.RoutingPage)]
+    [InlineData(VerificationCheckKind.DnsLeak, VerificationRemedy.RoutingDnsPage)]
     [InlineData(VerificationCheckKind.Ipv6, VerificationRemedy.RoutingPage)]
     [InlineData(VerificationCheckKind.LocalRoute, null)]
     public void FailuresLinkToThePageThatFixesThem(VerificationCheckKind kind, string? destination)
@@ -141,6 +141,28 @@ public sealed class DesktopDiagnosticsPresentationTests
 
         var lines = report.Split(Environment.NewLine);
         Assert.Equal(["Summary: Connected", "PaqetFire diagnostics", "[Desktop activity]", "12:00:00 [INFO] Route connected."], lines);
+    }
+
+    [Theory]
+    [InlineData(ActivityLogFilter.All, "", "engine error,engine line,app warning,app line")]
+    [InlineData(ActivityLogFilter.Problems, null, "engine error,app warning")]
+    [InlineData(ActivityLogFilter.Engines, "", "engine error,engine line")]
+    [InlineData(ActivityLogFilter.App, "", "app warning,app line")]
+    [InlineData(ActivityLogFilter.All, "  LINE  engine ", "engine line")]
+    [InlineData(ActivityLogFilter.All, "warn", "app warning")]
+    [InlineData(ActivityLogFilter.App, "error", "")]
+    public void ActivityLogShowsLinesThatPassTheFilterAndHoldEverySearchWord(
+        ActivityLogFilter filter, string? search, string expected)
+    {
+        ActivityLogEntry[] entries =
+        [
+            new("12:00:03", "engine error", "ERROR") { IsEngineLine = true },
+            new("12:00:02", "engine line", "ENGINE") { IsEngineLine = true },
+            new("12:00:01", "app warning", "WARN"),
+            new("12:00:00", "app line"),
+        ];
+
+        Assert.Equal(expected, string.Join(',', entries.Where(entry => ActivityLog.Matches(entry, filter, search)).Select(entry => entry.Message)));
     }
 
     private static ConnectionVerificationCheck Check(VerificationCheckKind kind, VerificationCheckStatus status, string name) =>

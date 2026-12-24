@@ -41,6 +41,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IAsyncDisposab
     private string paqetDetailText = "Waiting for the broker readiness check.";
     private string routingDetailText = "Routing is currently inactive.";
     private string applicationRoutingStatusText = "Not active";
+    private string captureDetailText = "App capture";
     private string engineSummaryText = "Not checked";
     private string lastCheckedText = "Not checked yet";
     private string brokerStatusText = "Checking";
@@ -166,6 +167,13 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IAsyncDisposab
     {
         get => routingStatusText;
         private set => SetProperty(ref routingStatusText, value);
+    }
+
+    /// <summary>What ProxiFyre does, and for which applications while it routes them.</summary>
+    public string CaptureDetailText
+    {
+        get => captureDetailText;
+        private set => SetProperty(ref captureDetailText, value);
     }
 
     public string XrayStatusText
@@ -1524,13 +1532,16 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IAsyncDisposab
             ? $"{ExitName(exit.Engine)} · {EngineStateText.GetDisplayName(exit.State)}"
             : snapshot.Settings?.ExitProxy is ExitProxyKind.Psiphon or ExitProxyKind.OpenVpn ? "Stopped" : "Not used";
         RoutingStatusText = snapshot.IsRouting
-            ? $"{RoutingScopeText.Create(snapshot.Settings)} · loop exclusions locked"
+            ? EngineStateText.GetDisplayName(EngineState.Running)
             : snapshot.IsKillSwitchEnabled
                 ? "Kill switch active"
             : proxiFyre is null
                 ? "Unavailable"
                 : EngineStateText.GetDisplayName(proxiFyre.State);
         ApplicationRoutingStatusText = snapshot.IsRouting ? "Active" : RoutingStatusText;
+        CaptureDetailText = snapshot.IsRouting
+            ? $"App capture · {RoutingScopeText.Create(snapshot.Settings)}"
+            : "App capture";
         // The scope, regional policy, and kill switch are in the Effective routing summary.
         RoutingDetailText = snapshot.IsRouting
             ? "Paqet, Xray, ProxiFyre, and the PaqetFire service are always left out, so routed traffic cannot loop back into itself."
@@ -1871,6 +1882,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IAsyncDisposab
         StatusDescription = "Start the PaqetFire Broker service from Windows Services, or reinstall PaqetFire, then select Retry.";
         PaqetStatusText = "Unknown";
         RoutingStatusText = "Unknown";
+        CaptureDetailText = "App capture";
         ApplicationRoutingStatusText = "Unknown";
         EngineSummaryText = "Unknown";
         PaqetDetailText = "No engine status is available while the broker is unreachable.";

@@ -25,6 +25,7 @@ public sealed class LiveStatsViewModel : INotifyPropertyChanged
     private string elapsedText = "00:00:00";
     private string elapsedAccessibleName = LiveStatsText.DescribeElapsed(TimeSpan.Zero);
     private string publicAddressText = "Checking…";
+    private bool hasPublicAddress;
     private string countryCode = string.Empty;
     private string downloadRateText = "0 B/s";
     private string uploadRateText = "0 B/s";
@@ -60,6 +61,9 @@ public sealed class LiveStatsViewModel : INotifyPropertyChanged
     public string LatencyAccessibleName => LiveStatsText.DescribeLatency(LatencyText, Quality);
 
     public string PublicAddressText { get => publicAddressText; private set => SetProperty(ref publicAddressText, value); }
+
+    /// <summary>The exit address is known, so <see cref="PublicAddressText"/> can be copied.</summary>
+    public bool HasPublicAddress { get => hasPublicAddress; private set => SetProperty(ref hasPublicAddress, value); }
 
     public string CountryCode
     {
@@ -131,6 +135,7 @@ public sealed class LiveStatsViewModel : INotifyPropertyChanged
         ApplyTraffic(stats);
         ApplyLatency(stats);
         PublicAddressText = stats.PublicAddress ?? "Checking…";
+        HasPublicAddress = stats.PublicAddress is not null;
         CountryCode = stats.PublicAddressCountryCode ?? string.Empty;
         Tick(stats.CapturedAt);
         previous = stats;
@@ -154,6 +159,7 @@ public sealed class LiveStatsViewModel : INotifyPropertyChanged
         ElapsedText = "00:00:00";
         ElapsedAccessibleName = LiveStatsText.DescribeElapsed(TimeSpan.Zero);
         PublicAddressText = "Checking…";
+        HasPublicAddress = false;
         CountryCode = string.Empty;
         DownloadRateText = "0 B/s";
         UploadRateText = "0 B/s";

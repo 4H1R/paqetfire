@@ -37,7 +37,7 @@ public sealed partial class MainWindow : Window
     private readonly SemaphoreSlim appSettingsLock = new(1, 1);
     private readonly ServerReachabilityProbe serverReachabilityProbe = new();
     private readonly Windows.UI.ViewManagement.UISettings uiSettings = new();
-    private readonly Windows.UI.ViewManagement.AccessibilitySettings accessibilitySettings = new();
+    private static readonly Windows.UI.ViewManagement.AccessibilitySettings accessibilitySettings = new();
     private bool updatingNetworkInterfaceSelection;
     private bool initialized;
     private bool brokerSettingsApplied;
@@ -115,9 +115,12 @@ public sealed partial class MainWindow : Window
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
 
         InitializeComponent();
+        // Selected here, not in XAML: that would undo a link to another tab when the page first loads.
+        RoutingTabs.SelectedItem = RoutingAppsTab;
         InitializeAdvancedOptions();
         InitializeExitProxyOptions();
-        RootGrid.ActualThemeChanged += (_, _) => UpdateConnectionVisuals();
+        RootGrid.ActualThemeChanged += (_, _) => OnThemeChanged();
+        shownTheme = RootGrid.ActualTheme;
         var versionText = GitHubUpdateService.FormatVersion(CurrentVersion);
         VersionBadgeText.Text = $"v{versionText}";
         AboutVersionText.Text = $"PaqetFire {versionText}";
@@ -155,6 +158,11 @@ public sealed partial class MainWindow : Window
     private void RootGrid_Loaded(object sender, RoutedEventArgs e)
     {
         // Moving to a display with another scale changes how many pixels the minimum needs.
+        if (Navigation.SettingsItem is NavigationViewItem settingsItem)
+        {
+            ToolTipService.SetToolTip(settingsItem, "Settings (Ctrl+6)");
+        }
+
         RootGrid.XamlRoot.Changed += (root, _) => ApplyMinimumWindowSize(root.RasterizationScale);
         _ = InitializeAsync();
     }
@@ -278,7 +286,7 @@ public sealed partial class MainWindow : Window
                 TextWrapping = TextWrapping.Wrap,
             },
             PrimaryButtonText = "Save and connect",
-            SecondaryButtonText = "Connect with saved settings",
+            SecondaryButtonText = "Use saved settings",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot,
@@ -758,8 +766,15 @@ public sealed partial class MainWindow : Window
         NavigateTo(destination);
     }
 
+    /// <param name="destination">A page tag, or "routing:" and the name of a Routing tab.</param>
     private void NavigateTo(string destination)
     {
+        if (destination == VerificationRemedy.RoutingDnsPage)
+        {
+            RoutingTabs.SelectedItem = RoutingDestinationsTab;
+            destination = VerificationRemedy.RoutingPage;
+        }
+
         if (destination == "settings")
         {
             Navigation.SelectedItem = Navigation.SettingsItem;
@@ -800,6 +815,36 @@ public sealed partial class MainWindow : Window
         else if (destination == "guide-happ") HappGuideView?.FocusBackButton();
 
         UpdateDataUsagePolling(destination == "usage");
+        UpdateSaveBar();
+    }
+
+    private void RoutingTabs_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        foreach (var (tab, section) in RoutingSections())
+        {
+            section.Visibility = sender.SelectedItem == tab ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private (SelectorBarItem Tab, StackPanel Section)[] RoutingSections() =>
+    [
+        (RoutingAppsTab, RoutingAppsSection),
+        (RoutingDestinationsTab, RoutingDestinationsSection),
+        (RoutingExitTab, RoutingExitSection),
+        (RoutingSharingTab, RoutingSharingSection),
+    ];
+
+    /// <summary>Opens the Routing tab that contains <paramref name="element"/>, if one does.</summary>
+    private void ShowRoutingSectionOf(DependencyObject element)
+    {
+        for (DependencyObject? ancestor = element; ancestor is not null; ancestor = VisualTreeHelper.GetParent(ancestor))
+        {
+            if (RoutingSections().FirstOrDefault(entry => entry.Section == ancestor).Tab is { } tab)
+            {
+                RoutingTabs.SelectedItem = tab;
+                return;
+            }
+        }
     }
 
     private void RoutingModeButtons_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -964,22 +1009,16 @@ public sealed partial class MainWindow : Window
             Grid.SetColumn(children[index], narrow ? 0 : index);
             Grid.SetColumnSpan(children[index], narrow ? grid.ColumnDefinitions.Count : 1);
         }
-        if (ConnectionSaveActions is null || RoutingSaveActions is null) return;
-        ConnectionSaveActions.Orientation = RoutingSaveActions.Orientation =
-            (RoutingPage.Visibility == Visibility.Visible ? RoutingPage.ActualWidth : ConnectionPage.ActualWidth) < 520 * scale ? Orientation.Vertical : Orientation.Horizontal;
     }
 
-    private async void SaveProfileButton_Click(object sender, RoutedEventArgs e) =>
-        await SaveConfigurationAsync(ConnectionInfoBar, false);
+    private InfoBar VisibleFormInfoBar =>
+        RoutingPage.Visibility == Visibility.Visible ? RoutingInfoBar : ConnectionInfoBar;
+
+    private async void SaveChangesButton_Click(object sender, RoutedEventArgs e) =>
+        await SaveConfigurationAsync(VisibleFormInfoBar, connectAfterSave: false);
 
     private async void SaveAndConnectButton_Click(object sender, RoutedEventArgs e) =>
-        await SaveConfigurationAsync(ConnectionInfoBar, true);
-
-    private async void SaveRoutingButton_Click(object sender, RoutedEventArgs e) =>
-        await SaveConfigurationAsync(RoutingInfoBar, false);
-
-    private async void SaveRoutingAndConnectButton_Click(object sender, RoutedEventArgs e) =>
-        await SaveConfigurationAsync(RoutingInfoBar, true);
+        await SaveConfigurationAsync(VisibleFormInfoBar, connectAfterSave: true);
 
     private async Task SaveConfigurationAsync(InfoBar feedback, bool connectAfterSave)
     {
@@ -1168,6 +1207,8 @@ public sealed partial class MainWindow : Window
             NetworkAutomationSwitch.IsOn = source.EnableNetworkAutomation;
             ConnectOnTrustedNetworksSwitch.IsOn = source.ConnectOnTrustedNetworks;
             ShowNotificationsSwitch.IsOn = source.ShowNotifications;
+            ThemeBox.SelectedIndex = (int)source.Theme;
+            ApplyTheme(source.Theme);
         }
         finally
         {
@@ -1224,7 +1265,7 @@ public sealed partial class MainWindow : Window
             SetPendingChanges(false);
             ClearFieldErrors();
             VerificationEntries.Clear();
-            ActivityEntries.Clear();
+            ClearActivity();
             ShowInfo(SettingsInfoBar, InfoBarSeverity.Success, "App reset",
                 "All settings are back to their defaults. Add or import a connection profile to get started.");
         }
@@ -1241,7 +1282,7 @@ public sealed partial class MainWindow : Window
 
     private void CopyLogsButton_Click(object sender, RoutedEventArgs e)
     {
-        var text = string.Join(Environment.NewLine, ActivityEntries.Select(entry =>
+        var text = string.Join(Environment.NewLine, VisibleActivityEntries.Select(entry =>
             $"{entry.Time} [{entry.Level}] {entry.Message}"));
         var package = new DataPackage();
         package.SetText(text);
@@ -1269,7 +1310,7 @@ public sealed partial class MainWindow : Window
 
     private void ClearLogsButton_Click(object sender, RoutedEventArgs e)
     {
-        ActivityEntries.Clear();
+        ClearActivity();
         AddActivity("Activity log cleared.");
     }
 
@@ -1438,14 +1479,28 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        ActivityEntries.Insert(0, new ActivityLogEntry(DateTimeOffset.Now.ToString("HH:mm:ss"), message, level)
+        var entry = new ActivityLogEntry(DateTimeOffset.Now.ToString("HH:mm:ss"), message, level)
         {
             IsEngineLine = isEngineLine,
-        });
+        };
+        ActivityEntries.Insert(0, entry);
+        if (IsActivityVisible(entry))
+        {
+            VisibleActivityEntries.Insert(0, entry);
+        }
+
         while (ActivityEntries.Count > 200)
         {
+            // Both lists are newest first, so the oldest line is last in each.
+            var oldest = ActivityEntries[^1];
             ActivityEntries.RemoveAt(ActivityEntries.Count - 1);
+            if (VisibleActivityEntries.Count > 0 && VisibleActivityEntries[^1] == oldest)
+            {
+                VisibleActivityEntries.RemoveAt(VisibleActivityEntries.Count - 1);
+            }
         }
+
+        UpdateActivityEmptyText();
     }
 
     private static IReadOnlyList<string> SplitLines(string value) => ConnectionFormState.SplitLines(value);
@@ -1501,7 +1556,7 @@ public sealed partial class MainWindow : Window
             nameof(ConnectionViewModel.IsTunnelStalled))
         {
             SetSaveActionsEnabled(!configurationSaveInProgress && !ViewModel.IsBusy);
-            UpdateConnectionSaveActions();
+            UpdateSaveBar();
             UpdateTrayState();
             UpdateConnectionVisuals();
             if (lastSnapshot is not null && args.PropertyName == nameof(ConnectionViewModel.ConnectionState))
@@ -1555,10 +1610,10 @@ public sealed partial class MainWindow : Window
     /// {ThemeResource}, and an Application lookup ignores the element's theme, so pick the
     /// theme dictionary here and repaint when the theme changes.
     /// </summary>
-    private SolidColorBrush ThemeBrush(string resourceKey)
+    private static SolidColorBrush ThemeBrush(string resourceKey)
     {
         var theme = accessibilitySettings.HighContrast ? "HighContrast"
-            : RootGrid?.ActualTheme == ElementTheme.Light ? "Light"
+            : shownTheme == ElementTheme.Light ? "Light"
             : "Default";
         if (Application.Current.Resources.ThemeDictionaries.TryGetValue(theme, out var dictionary) &&
             dictionary is ResourceDictionary themed &&

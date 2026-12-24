@@ -302,7 +302,8 @@ public sealed class DesktopConnectionViewModelTests
 
         await model.RefreshAsync();
 
-        Assert.Equal("2 selected apps · loop exclusions locked", model.RoutingStatusText);
+        Assert.Equal("Running", model.RoutingStatusText);
+        Assert.Equal("App capture · 2 selected apps", model.CaptureDetailText);
         Assert.Equal("Connected via France", model.StatusText);
         Assert.False(model.HasStateLabel);
         Assert.Equal("Active", model.ApplicationRoutingStatusText);

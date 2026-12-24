@@ -457,6 +457,8 @@ public sealed partial class MainWindow
         }
 
         dialogOpen = true;
+        // Dialogs open outside the page, so they do not take the theme chosen in Settings by themselves.
+        dialog.RequestedTheme = RootGrid.ActualTheme;
         try
         {
             return await dialog.ShowAsync();

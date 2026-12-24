@@ -180,7 +180,11 @@ public sealed partial class MainWindow
         ShowPage("guide-happ");
     }
 
-    private void OnGuideBackRequested(object? sender, EventArgs e) => NavigateTo("routing");
+    private void OnGuideBackRequested(object? sender, EventArgs e)
+    {
+        NavigateTo("routing");
+        RoutingTabs.SelectedItem = RoutingSharingTab;
+    }
 
     private void OnGuideRotateRequested(object? sender, EventArgs e)
     {

@@ -48,24 +48,28 @@
         SelectionChanged="NavigationView_SelectionChanged"
         ItemInvoked="NavigationView_ItemInvoked">
       <NavigationView.MenuItems>
-        <NavigationViewItem x:Name="OverviewNavigationItem" Content="Overview" Tag="overview">
+        <NavigationViewItem x:Name="OverviewNavigationItem" Content="Overview" ToolTipService.ToolTip="Overview (Ctrl+1)" Tag="overview">
           <NavigationViewItem.Icon><SymbolIcon Symbol="Home" /></NavigationViewItem.Icon>
         </NavigationViewItem>
-        <NavigationViewItem Content="Paqet connection" Tag="connection">
+        <NavigationViewItem Content="Paqet connection" ToolTipService.ToolTip="Paqet connection (Ctrl+2)" Tag="connection">
           <NavigationViewItem.Icon><SymbolIcon Symbol="World" /></NavigationViewItem.Icon>
         </NavigationViewItem>
-        <NavigationViewItem Content="Routing" Tag="routing">
+        <NavigationViewItem Content="Routing" ToolTipService.ToolTip="Routing (Ctrl+3)" Tag="routing">
           <NavigationViewItem.Icon><SymbolIcon Symbol="AllApps" /></NavigationViewItem.Icon>
         </NavigationViewItem>
-        <NavigationViewItem Content="Data usage" Tag="usage">
+        <NavigationViewItem Content="Data usage" ToolTipService.ToolTip="Data usage (Ctrl+4)" Tag="usage">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D2;" /></NavigationViewItem.Icon>
         </NavigationViewItem>
-        <NavigationViewItem Content="Diagnostics" Tag="diagnostics">
+        <NavigationViewItem Content="Diagnostics" ToolTipService.ToolTip="Diagnostics (Ctrl+5)" Tag="diagnostics">
           <NavigationViewItem.Icon><SymbolIcon Symbol="Document" /></NavigationViewItem.Icon>
         </NavigationViewItem>
       </NavigationView.MenuItems>
 
       <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
         <ScrollViewer x:Name="OverviewPage" SizeChanged="OverviewPage_SizeChanged">
           <Grid MaxWidth="1120" Padding="36,28,36,48" HorizontalAlignment="Stretch">
             <Grid.RowDefinitions>
@@ -173,6 +177,7 @@
                     </StackPanel>
                   </Border>
                   <InfoBar IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                           Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}"
                            Severity="{x:Bind ErrorSeverity(ViewModel.IsErrorSevere), Mode=OneWay}"
                            Title="{x:Bind ViewModel.ErrorTitle, Mode=OneWay}"
                            IsClosable="False" Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
@@ -184,6 +189,7 @@
                     </InfoBar.ActionButton>
                   </InfoBar>
                   <InfoBar IsOpen="{x:Bind ViewModel.HasNotice, Mode=OneWay}" Severity="Informational"
+                           Visibility="{x:Bind ViewModel.HasNotice, Mode=OneWay}"
                            IsClosable="True" Message="{x:Bind ViewModel.Notice, Mode=OneWay}"
                            CloseButtonClick="NoticeInfoBar_CloseButtonClick"
                            AutomationProperties.LiveSetting="Polite" />
@@ -247,6 +253,13 @@
                       </Border>
                       <TextBlock Text="{x:Bind ViewModel.Live.PublicAddressText, Mode=OneWay}" FontSize="15" FontWeight="SemiBold"
                                  FontFamily="Cascadia Mono, Consolas" VerticalAlignment="Center" IsTextSelectionEnabled="True" />
+                      <Button Width="28" Height="28" Padding="0" VerticalAlignment="Center" Margin="0,-3"
+                              Background="Transparent" BorderThickness="0"
+                              Visibility="{x:Bind ViewModel.Live.HasPublicAddress, Mode=OneWay}"
+                              Click="CopyExitAddressButton_Click" ToolTipService.ToolTip="Copy exit IP"
+                              AutomationProperties.Name="Copy exit IP">
+                        <FontIcon x:Name="CopyExitAddressIcon" Glyph="&#xE8C8;" FontSize="14" />
+                      </Button>
                     </StackPanel>
                   </Border>
 
@@ -324,7 +337,7 @@
                       </StackPanel>
                       <Grid>
                         <TextBlock Text="Latency history" FontSize="11" Opacity="0.65" />
-                        <TextBlock Text="{x:Bind ViewModel.Live.QualityText, Mode=OneWay}" FontSize="11" FontWeight="SemiBold"
+                        <TextBlock x:Name="LatencyQualityText" Text="{x:Bind ViewModel.Live.QualityText, Mode=OneWay}" FontSize="11" FontWeight="SemiBold"
                                    HorizontalAlignment="Right"
                                    Foreground="{x:Bind QualityBrush(ViewModel.Live.Quality), Mode=OneWay}" />
                       </Grid>
@@ -416,8 +429,6 @@
             </StackPanel>
 
             <InfoBar x:Name="ConnectionInfoBar" IsOpen="False" IsClosable="True" HorizontalAlignment="Stretch" />
-            <TextBlock x:Name="ConnectionPendingText" Text="No pending changes." TextWrapping="Wrap" />
-            <TextBlock Text="Either Save button applies the connection profile and routing policy together, including edits on the other page. Applying changes restarts an active connection." FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
 
             <Border Padding="20" CornerRadius="18" HorizontalAlignment="Stretch"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
@@ -519,13 +530,6 @@
                </StackPanel>
               </Border>
             </Expander>
-
-            <StackPanel x:Name="ConnectionSaveActions" Orientation="Horizontal" Spacing="10">
-              <Button x:Name="SaveProfileButton" Content="Save profile" Style="{StaticResource AccentButtonStyle}" Click="SaveProfileButton_Click"
-                      ToolTipService.ToolTip="Save (Ctrl+S)" />
-              <Button x:Name="SaveAndConnectButton" Content="Save and connect" IsEnabled="{x:Bind ViewModel.CanSaveAndConnect, Mode=OneWay}"
-                      Click="SaveAndConnectButton_Click" AccessKey="C" />
-            </StackPanel>
           </StackPanel>
         </ScrollViewer>
 
@@ -535,14 +539,21 @@
               <TextBlock Text="PROXIFYRE ROUTING" FontSize="12" FontWeight="SemiBold"
                          Foreground="{ThemeResource PaqetFireAccentBrush}" CharacterSpacing="110" />
               <TextBlock Text="Choose what uses the route" FontSize="32" FontWeight="SemiBold" />
-              <TextBlock Text="Choose applications and destination regions. Engine exclusions are always locked."
+              <TextBlock Text="Pick the apps, the destinations and DNS, where traffic leaves, and who shares it."
                          FontSize="15" Opacity="0.72" TextWrapping="Wrap" />
             </StackPanel>
 
             <InfoBar x:Name="RoutingInfoBar" IsOpen="False" IsClosable="True" HorizontalAlignment="Stretch" />
 
-            <TextBlock Text="Applications" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,-8"
-                       AutomationProperties.HeadingLevel="Level2" />
+            <SelectorBar x:Name="RoutingTabs" Margin="-12,0,0,0" SelectionChanged="RoutingTabs_SelectionChanged"
+                         AutomationProperties.Name="Routing sections">
+              <SelectorBarItem x:Name="RoutingAppsTab" Text="Apps" />
+              <SelectorBarItem x:Name="RoutingDestinationsTab" Text="Destinations &amp; DNS" />
+              <SelectorBarItem x:Name="RoutingExitTab" Text="Exit proxy" />
+              <SelectorBarItem x:Name="RoutingSharingTab" Text="Sharing" />
+            </SelectorBar>
+
+            <StackPanel x:Name="RoutingAppsSection" Spacing="20">
             <Border Padding="24" CornerRadius="20" HorizontalAlignment="Stretch"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
               <StackPanel Spacing="16">
@@ -663,9 +674,9 @@
                 </Expander>
               </StackPanel>
             </Border>
+            </StackPanel>
 
-            <TextBlock Text="Destinations &amp; DNS" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,-8"
-                       AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel x:Name="RoutingDestinationsSection" Spacing="20" Visibility="Collapsed">
             <Border Padding="24" CornerRadius="20" HorizontalAlignment="Stretch"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
               <StackPanel Spacing="14">
@@ -739,9 +750,9 @@
                 </Expander>
               </StackPanel>
             </Border>
+            </StackPanel>
 
-            <TextBlock Text="Exit proxy" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,-8"
-                       AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel x:Name="RoutingExitSection" Spacing="20" Visibility="Collapsed">
             <Border Padding="24" CornerRadius="20" HorizontalAlignment="Stretch"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
               <StackPanel Spacing="14">
@@ -808,9 +819,9 @@
                 </StackPanel>
               </StackPanel>
             </Border>
+            </StackPanel>
 
-            <TextBlock Text="Sharing" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,-8"
-                       AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel x:Name="RoutingSharingSection" Spacing="20" Visibility="Collapsed">
             <Border Padding="24" CornerRadius="20" HorizontalAlignment="Stretch"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
               <StackPanel Spacing="14">
@@ -842,7 +853,7 @@
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" Visibility="Collapsed">
               <StackPanel Spacing="14">
                 <TextBlock Text="Proxy sharing credentials" FontSize="18" FontWeight="SemiBold" />
-                <TextBlock Text="These credentials apply across all connection profiles and stay the same when you import or switch profiles. Set a password, then use Save and connect below. On your phone, use the same username and password."
+                <TextBlock Text="These credentials apply across all connection profiles and stay the same when you import or switch profiles. Set a password, then save. On your phone, use the same username and password."
                            FontSize="12" Opacity="0.68" TextWrapping="Wrap" />
                 <Grid SizeChanged="FormGrid_SizeChanged" ColumnSpacing="12">
                   <Grid.ColumnDefinitions>
@@ -976,19 +987,6 @@
                 </StackPanel>
               </StackPanel>
             </Border>
-
-            <StackPanel Spacing="10" Margin="0,8,0,0">
-              <TextBlock x:Name="RoutingPendingText" Text="No pending changes." FontWeight="SemiBold" TextWrapping="Wrap" />
-              <StackPanel x:Name="RoutingSaveActions" Orientation="Horizontal" Spacing="10">
-                <Button Content="{x:Bind RoutingSaveButtonText(ViewModel.ConnectionState), Mode=OneWay}"
-                        Style="{StaticResource AccentButtonStyle}" Click="SaveRoutingButton_Click"
-                        ToolTipService.ToolTip="Save (Ctrl+S)" />
-                <Button Content="Save and connect" IsEnabled="{x:Bind ViewModel.CanSaveAndConnect, Mode=OneWay}"
-                        Visibility="{x:Bind RoutingSaveAndConnectVisibility(ViewModel.IsConnected), Mode=OneWay}"
-                        Click="SaveRoutingAndConnectButton_Click" AccessKey="C" />
-              </StackPanel>
-              <TextBlock Text="Saving applies the connection profile and routing policy together, including edits on the Paqet connection page. An active connection restarts."
-                         FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>
@@ -1128,7 +1126,7 @@
                 <StackPanel Spacing="5"><TextBlock Text="Exit proxy" Opacity="0.65"/><TextBlock Text="{x:Bind ViewModel.ExitStatusText, Mode=OneWay}" FontSize="19" FontWeight="SemiBold"/></StackPanel>
               </Border>
               <Border Grid.Column="4" Padding="18" CornerRadius="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                <StackPanel Spacing="5"><TextBlock Text="ProxiFyre" Opacity="0.65"/><TextBlock Text="{x:Bind ViewModel.RoutingStatusText, Mode=OneWay}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="App capture" FontSize="12" Opacity="0.55"/></StackPanel>
+                <StackPanel Spacing="5"><TextBlock Text="ProxiFyre" Opacity="0.65"/><TextBlock Text="{x:Bind ViewModel.RoutingStatusText, Mode=OneWay}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{x:Bind ViewModel.CaptureDetailText, Mode=OneWay}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/></StackPanel>
               </Border>
             </Grid>
 
@@ -1285,11 +1283,24 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <TextBlock Text="Activity log" FontSize="18" FontWeight="SemiBold" />
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                    <Button Content="Copy" Click="CopyLogsButton_Click" />
+                    <Button Content="Copy" Click="CopyLogsButton_Click" ToolTipService.ToolTip="Copies the lines shown" />
                     <Button Content="Clear" Click="ClearLogsButton_Click" />
                   </StackPanel>
                 </Grid>
-                <ListView x:Name="ActivityList" ItemsSource="{x:Bind ActivityEntries}" SelectionMode="None" MinHeight="250" MaxHeight="380">
+                <Grid ColumnSpacing="8">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBox x:Name="ActivitySearchBox" PlaceholderText="Search the log" AutomationProperties.Name="Search the log"
+                           TextChanged="ActivitySearchBox_TextChanged" />
+                  <ComboBox x:Name="ActivityFilterBox" Grid.Column="1" MinWidth="170" SelectedIndex="0"
+                            AutomationProperties.Name="Show log lines" SelectionChanged="ActivityFilterBox_SelectionChanged">
+                    <ComboBoxItem Content="All lines" />
+                    <ComboBoxItem Content="Errors and warnings" />
+                    <ComboBoxItem Content="Engines only" />
+                    <ComboBoxItem Content="PaqetFire only" />
+                  </ComboBox>
+                </Grid>
+                <TextBlock x:Name="ActivityEmptyText" Text="No log lines match." Opacity="0.68" Visibility="Collapsed" />
+                <ListView x:Name="ActivityList" ItemsSource="{x:Bind VisibleActivityEntries}" SelectionMode="None" MinHeight="250" MaxHeight="380">
                   <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:ActivityLogEntry">
                       <Grid Padding="4,7" ColumnSpacing="14" AutomationProperties.Name="{x:Bind AutomationName}">
@@ -1313,7 +1324,7 @@
               <TextBlock Text="SETTINGS" FontSize="12" FontWeight="SemiBold"
                          Foreground="{ThemeResource PaqetFireAccentBrush}" CharacterSpacing="110" />
               <TextBlock Text="Settings" FontSize="32" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" />
-              <TextBlock Text="Startup, notifications, network rules, updates, and reset. Changes on this page apply immediately."
+              <TextBlock Text="Startup, notifications, appearance, network rules, updates, and reset. Changes on this page apply immediately."
                          FontSize="15" Opacity="0.72" TextWrapping="Wrap" />
             </StackPanel>
             <InfoBar x:Name="SettingsInfoBar" IsOpen="False" IsClosable="True" HorizontalAlignment="Stretch" />
@@ -1348,6 +1359,17 @@
                              FontSize="12" Opacity="0.65" TextWrapping="Wrap" />
                 </StackPanel>
               </StackPanel>
+            </Border>
+
+            <TextBlock Text="Appearance" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,-8"
+                       AutomationProperties.HeadingLevel="Level2" />
+            <Border Padding="24" CornerRadius="20" HorizontalAlignment="Stretch"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+              <ComboBox x:Name="ThemeBox" Header="Theme" MinWidth="220" SelectedIndex="0" SelectionChanged="ThemeBox_SelectionChanged">
+                <ComboBoxItem Content="Use Windows setting" />
+                <ComboBoxItem Content="Light" />
+                <ComboBoxItem Content="Dark" />
+              </ComboBox>
             </Border>
 
             <TextBlock Text="Network" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,-8"
@@ -1439,6 +1461,26 @@
               </StackPanel>
             </Border>
 
+            <TextBlock Text="Keyboard shortcuts" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,-8"
+                       AutomationProperties.HeadingLevel="Level2" />
+            <Border Padding="24" CornerRadius="20" HorizontalAlignment="Stretch"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+              <Grid ColumnSpacing="24" RowSpacing="10">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Open a page, in menu order" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="Ctrl+1 to Ctrl+6" FontWeight="SemiBold" />
+                <TextBlock Grid.Row="1" Text="Save changes on Paqet connection or Routing" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="Ctrl+S" FontWeight="SemiBold" />
+                <TextBlock Grid.Row="2" Text="Refresh status" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="F5" FontWeight="SemiBold" />
+                <TextBlock Grid.Row="3" Text="Connect or disconnect on Overview" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="Alt, then C" FontWeight="SemiBold" />
+                <TextBlock Grid.Row="4" Text="Leave a phone setup guide" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="4" Grid.Column="1" Text="Esc or Alt+Left" FontWeight="SemiBold" />
+              </Grid>
+            </Border>
+
             <TextBlock Text="Reset" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,-8"
                        AutomationProperties.HeadingLevel="Level2" />
             <Border Padding="24" CornerRadius="20" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
@@ -1495,6 +1537,34 @@
               <Button Content="Later" Click="UpdateToastLaterButton_Click" />
             </StackPanel>
           </InfoBar>
+        </Border>
+
+        <!-- Shown under Paqet connection and Routing while the form has edits, so saving never needs scrolling. -->
+        <Border x:Name="SaveBar" Grid.Row="1" Visibility="Collapsed" Padding="36,12"
+                BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}">
+          <Grid x:Name="SaveBarGrid" MaxWidth="828" ColumnSpacing="16" HorizontalAlignment="Stretch"
+                SizeChanged="SaveBarGrid_SizeChanged">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="Unsaved changes" FontWeight="SemiBold" />
+              <TextBlock x:Name="SaveBarDetailText" FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
+            </StackPanel>
+            <controls:WrapPanel Grid.Column="1" HorizontalSpacing="8" VerticalSpacing="8" VerticalAlignment="Center">
+              <Button x:Name="DiscardChangesButton" Content="Discard" Click="DiscardChangesButton_Click"
+                      ToolTipService.ToolTip="Put back the last saved settings" />
+              <Button x:Name="SaveAndConnectButton" Content="Save and connect" Click="SaveAndConnectButton_Click" AccessKey="C" />
+              <Button x:Name="SaveChangesButton" Content="Save" Style="{StaticResource AccentButtonStyle}"
+                      Click="SaveChangesButton_Click" ToolTipService.ToolTip="Save (Ctrl+S)" />
+            </controls:WrapPanel>
+          </Grid>
         </Border>
       </Grid>
     </NavigationView>

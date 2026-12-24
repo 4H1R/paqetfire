@@ -1,8 +1,10 @@
+using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using PaqetFire.Core.Diagnostics;
 using PaqetFire.Desktop.Presentation;
+using PaqetFire.Desktop.ViewModels;
 
 namespace PaqetFire.Desktop;
 
@@ -71,27 +73,53 @@ public sealed partial class MainWindow
         AddActivity("Diagnostic report saved to a file.");
     }
 
+    /// <summary>The activity log as filtered by the search box and the list beside it.</summary>
+    public ObservableCollection<ActivityLogEntry> VisibleActivityEntries { get; } = [];
+
+    // The box lists the filters in enum order. Both controls are still missing while the page is built.
+    private bool IsActivityVisible(ActivityLogEntry entry) =>
+        ActivityLog.Matches(entry, (ActivityLogFilter)Math.Max(0, ActivityFilterBox?.SelectedIndex ?? 0), ActivitySearchBox?.Text);
+
+    private void ActivitySearchBox_TextChanged(object sender, TextChangedEventArgs e) => FilterActivity();
+
+    private void ActivityFilterBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => FilterActivity();
+
+    private void FilterActivity()
+    {
+        VisibleActivityEntries.Clear();
+        foreach (var entry in ActivityEntries.Where(IsActivityVisible))
+        {
+            VisibleActivityEntries.Add(entry);
+        }
+
+        UpdateActivityEmptyText();
+    }
+
+    private void UpdateActivityEmptyText()
+    {
+        if (ActivityEmptyText is null) return;
+        ActivityEmptyText.Visibility = VisibleActivityEntries.Count == 0 && ActivityEntries.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private void ClearActivity()
+    {
+        ActivityEntries.Clear();
+        FilterActivity();
+    }
+
     /// <summary>The theme brush for a status tone; used by list templates through x:Bind.</summary>
     public static Brush ToneBrush(StatusTone tone)
     {
         var resourceKey = tone switch
         {
-            StatusTone.Critical => "SystemFillColorCriticalBrush",
-            StatusTone.Caution => "SystemFillColorCautionBrush",
-            StatusTone.Success => "SystemFillColorSuccessBrush",
+            StatusTone.Critical => "PaqetFireToneCriticalBrush",
+            StatusTone.Caution => "PaqetFireToneCautionBrush",
+            StatusTone.Success => "PaqetFireToneSuccessBrush",
             StatusTone.Accent => "PaqetFireAccentBrush",
-            _ => "TextFillColorSecondaryBrush",
+            _ => "PaqetFireToneNeutralBrush",
         };
-        // The indexer also searches theme dictionaries; fall back to a neutral brush rather than
-        // throw if a key is ever missing, because this runs while rendering list rows.
-        try
-        {
-            if (Application.Current.Resources[resourceKey] is Brush brush) return brush;
-        }
-        catch (Exception)
-        {
-        }
-
-        return new SolidColorBrush(Windows.UI.Color.FromArgb(255, 138, 143, 152));
+        return ThemeBrush(resourceKey);
     }
 }

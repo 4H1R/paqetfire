@@ -39,7 +39,9 @@ Open work only; shipped changes are recorded in [release notes](releases/).
 
 - Test the Paqet handshake against the server from the setup checklist, not
   only ICMP reachability.
-- Explicit light/dark theme support.
+- Per-app data usage. Windows' own per-app counters do not see traffic that
+  ProxiFyre redirects, so this needs one SOCKS username per app and Xray's
+  per-user counters.
 - Optional routing-decision diagnostics using Xray per-rule webhooks, with a
   broker-owned authenticated receiver and destination redaction.
 
