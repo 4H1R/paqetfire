@@ -3,9 +3,9 @@
   "assets": [
     {
       "engine": "Paqet",
-      "version": "v1.0.0-alpha.25",
-      "url": "https://github.com/4H1R/paqet/releases/download/v1.0.0-alpha.25/paqet-windows-amd64-v1.0.0-alpha.25.zip",
-      "sha256": "c54d5d0a7fbdc225d05701af8b216c1a748728a26eeb42ab2e3d1a2944e5b885"
+      "version": "v1.0.0-alpha.26",
+      "url": "https://github.com/4H1R/paqet/releases/download/v1.0.0-alpha.26/paqet-windows-amd64-v1.0.0-alpha.26.zip",
+      "sha256": "03be6d8bf13655d0fb10d060130b6ab896eccc662d7b48d2acedc761a3133ce2"
     },
     {
       "engine": "Xray",

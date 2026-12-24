@@ -4,13 +4,13 @@
   "engines": [
     {
       "engine": "Paqet",
-      "version": "v1.0.0-alpha.25",
+      "version": "v1.0.0-alpha.26",
       "entryPoint": "engines/paqet/x64/paqet_windows_amd64.exe",
       "files": [
         {
           "path": "engines/paqet/x64/paqet_windows_amd64.exe",
-          "size": 14014976,
-          "sha256": "08e7d7d6176c80ce04bb0f71d051f17c078e13b4724eea819932821e784a8a12"
+          "size": 14033920,
+          "sha256": "068232f677313adf73143b7e96b6660b2dce7d722ce8d82feb5f1c7f795e855b"
         }
       ]
     },

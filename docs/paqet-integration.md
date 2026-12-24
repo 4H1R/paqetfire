@@ -2,9 +2,9 @@
 
 ## Pinned runtime
 
-PaqetFire pins the Windows x64 Paqet payload to `v1.0.0-alpha.25` of the
+PaqetFire pins the Windows x64 Paqet payload to `v1.0.0-alpha.26` of the
 [4H1R/paqet](https://github.com/4H1R/paqet) fork
-(`65e2fb3fcfe04635cd71b23b020e4ef723485671`), which is upstream
+(`3f670a96d695a226fb0ece3b469e9b2ff416d284`), which is upstream
 `hanselime/paqet` `v1.0.0-alpha.21` plus transport performance work, client
 pool and configuration-loading fixes, and a leaner packet path: a hand-written
 packet encoder and decoder, payloads handed to KCP straight from the capture
@@ -17,10 +17,13 @@ window from getting stuck at a very low speed after light traffic, or after dela
 and loss the connection did not cause. alpha.25 paces what it sends, shares one
 ACK packet between packets that arrive together, speeds up AES-GCM on CPUs
 without PCLMULQDQ, and raises the default windows to 8192 packets and the
-buffers to 8 MiB per stream and 64 MiB per connection. The release binary
-is 14,014,976 bytes with SHA-256:
+buffers to 8 MiB per stream and 64 MiB per connection. alpha.26 sends requests
+and the first 16 KB of every transfer ahead of bulk data, opens streams on the
+connection that transfers least, announces the receive window when a stream
+opens, and queues UDP bursts instead of dropping them. The release binary
+is 14,033,920 bytes with SHA-256:
 
-`08E7D7D6176C80CE04BB0F71D051F17C078E13B4724EEA819932821E784A8A12`
+`068232F677313ADF73143B7E96B6660B2DCE7D722CE8D82FEB5F1C7F795E855B`
 
 Since alpha.22 the fork numbers its releases itself, so its `v1.0.0-alpha.22` and
 later are not upstream releases of the same name. The wire protocol is unchanged, so
@@ -59,7 +62,7 @@ UDP-associate; the on-demand connection verification report does.
 ## Configuration support
 
 `PaqetProfile`, `PaqetConfigurationValidator`, and `PaqetYamlConfigurationWriter`
-cover the client options of Paqet v1.0.0-alpha.25:
+cover the client options of Paqet v1.0.0-alpha.26:
 
 - SOCKS5 listen endpoint and optional username/password authentication;
 - TCP/UDP port forwards;
